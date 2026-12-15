@@ -27,10 +27,10 @@ Last updated 2026-12-15 by "Make `o sync status` report real sync state"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- `o sync status` used to print only "enabled"/"Ready to sync". Now `IGitSyncService.GetStatusAsync` fetches `origin/main`, compares the git blob hash of the local vault and of `origin/main:opener.dat` against the hash recorded at the last push/pull, and `SyncCommand` prints the state, last synced time and last error. Push/pull record bookkeeping in `~/.opener/sync-repo.state`. Unreleased (in CHANGELOG `[Unreleased]`).
+- `o sync status` used to print only "enabled"/"Ready to sync". Now `IGitSyncService.GetStatusAsync` fetches `origin/main`, compares the git blob hash of the local vault and of `origin/main:opener.dat` against the hash recorded at the last push/pull, and `SyncCommand` prints the state, last synced time and last error. Push/pull record bookkeeping in `~/.opener/sync-repo.state`. Released as 1.2.1.
 - Also fixed: sync repo sets `core.autocrlf false` (Windows autocrlf could alter vault bytes); pull runs `git checkout HEAD -- opener.dat` first to heal copies left by older versions.
 - Verified: 140 unit tests pass on net8.0 and net10.0; manual run against a local bare repo covered never-pushed, in sync, local edit, remote edit, both changed, pull, unreachable remote.
-- Previous release 1.2.0 (tag `v1.2.0` at 9ce365e) is published to GitHub and NuGet.
+- Release 1.2.1 tagged `v1.2.1` and pushed (publish run result: see below once verified). 1.2.0 is tag `v1.2.0` at 9ce365e.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
