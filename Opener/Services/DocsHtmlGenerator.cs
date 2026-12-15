@@ -961,7 +961,7 @@ o config set-sync-token ghp_xxxxxxxxxxxx   # only needed for an https:// remote
 # Manual sync
 o sync push
 o sync pull      # backs up your current vault to .backup/ first
-o sync status
+o sync status    # contacts the remote: in sync / push needed / pull needed / conflict, last synced, last error
 
 # Opt-in: push automatically after add/update/delete/import
 o config enable-auto-sync
@@ -970,7 +970,7 @@ o config disable-auto-sync</code></pre>
             <h3>Notes</h3>
             <ul>
                 <li>An SSH remote needs no extra setup on Opener's side - it uses your existing SSH agent/keys. An HTTPS remote's token is stored in your OS keychain, in a slot separate from your vault's own unlock password.</li>
-                <li>Auto-sync never fails the command that triggered it - a push failure just prints a warning.</li>
+                <li>Auto-sync never fails the command that triggered it - a push failure just prints a warning. It only pushes and never pulls, so run <code>o sync pull</code> on your other machines; <code>o sync status</code> tells you whether a push or a pull is needed.</li>
                 <li>A pull conflict (two machines changed the vault before syncing) isn't auto-merged, since merging an opaque encrypted blob is meaningless - it aborts cleanly and tells you to resolve it manually. Your data is safe either way, since a pull always backs up first.</li>
             </ul>
         </section>

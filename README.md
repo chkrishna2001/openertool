@@ -283,7 +283,7 @@ o config set-sync-remote https://github.com/me/opener-vault.git  # HTTPS: needs 
 # Manual sync
 o sync push
 o sync pull      # backs up your current vault to .backup/ first
-o sync status
+o sync status   # contacts the remote: in sync / push needed / pull needed / conflict, last synced, last error
 ```
 
 **SSH vs. HTTPS:** an SSH remote needs no extra setup — it uses your existing SSH agent/keys,
@@ -302,7 +302,7 @@ o config enable-auto-sync
 o config disable-auto-sync
 ```
 
-Auto-sync never fails the command that triggered it — a push failure just prints a warning.
+Auto-sync never fails the command that triggered it — a push failure just prints a warning. It only pushes and never pulls, so on another machine run `o sync pull`; `o sync status` tells you whether a push or a pull is needed.
 A pull conflict (two machines changed the vault before syncing) isn't auto-merged, since
 merging an opaque encrypted blob is meaningless — it aborts cleanly and tells you to resolve
 it manually (your data is safe either way, since a pull always backs up first).

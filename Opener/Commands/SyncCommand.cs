@@ -33,8 +33,9 @@ public class SyncCommand : Command
             _console.MarkupLine(result.Success ? $"[green]{Markup.Escape(result.Message)}[/]" : $"[red]{Markup.Escape(result.Message)}[/]");
         });
 
-        var statusCommand = new Command("status", "Show whether sync is configured.");
-        statusCommand.SetHandler(() =>
+        var statusCommand = new Command("status",
+            "Contact the sync remote and report whether the vault is in sync, plus when it last synced.");
+        statusCommand.SetHandler(async () =>
         {
             var conf = configService.GetConfig();
             if (string.IsNullOrWhiteSpace(conf.GitSyncRemote))
@@ -43,12 +44,43 @@ public class SyncCommand : Command
                 return;
             }
             _console.MarkupLine($"Remote: {Markup.Escape(conf.GitSyncRemote)}");
-            _console.MarkupLine($"Auto-sync: {(conf.AutoSyncEnabled ? "[green]enabled[/]" : "disabled")}");
-            _console.MarkupLine(gitSyncService.IsConfigured() ? "[green]Ready to sync.[/]" : "[yellow]git was not found on PATH.[/]");
+            _console.MarkupLine(conf.AutoSyncEnabled
+                ? "Auto-sync: [green]enabled[/] [dim](pushes after add/update/delete/import; never pulls)[/]"
+                : "Auto-sync: disabled [dim](run 'o sync push' yourself)[/]");
+
+            var status = await gitSyncService.GetStatusAsync();
+            var (color, label) = status.State switch
+            {
+                SyncState.InSync => ("green", "In sync"),
+                SyncState.NothingToSync => ("green", "Nothing to sync"),
+                SyncState.PushNeeded => ("yellow", "Push needed"),
+                SyncState.PullNeeded => ("yellow", "Pull needed"),
+                SyncState.Diverged => ("red", "Conflict"),
+                SyncState.RemoteUnreachable => ("red", "Remote unreachable"),
+                SyncState.GitMissing => ("red", "git not found"),
+                _ => ("yellow", "Not configured"),
+            };
+            _console.MarkupLine($"Status: [{color}]{label}[/] - {Markup.Escape(status.Detail)}");
+            _console.MarkupLine($"Last synced: {FormatTime(status.LastSuccessUtc, "not recorded on this machine yet")}");
+            if (status.LastError != null)
+            {
+                _console.MarkupLine($"Last error: [red]{Markup.Escape(status.LastError)}[/] [dim]({FormatTime(status.LastAttemptUtc, "unknown time")})[/]");
+            }
         });
 
         AddCommand(pushCommand);
         AddCommand(pullCommand);
         AddCommand(statusCommand);
+    }
+
+    private static string FormatTime(DateTime? utc, string fallback)
+    {
+        if (utc == null) return fallback;
+        var age = DateTime.UtcNow - utc.Value;
+        var ago = age.TotalSeconds < 60 ? "just now"
+            : age.TotalMinutes < 60 ? $"{(int)age.TotalMinutes} min ago"
+            : age.TotalHours < 48 ? $"{(int)age.TotalHours} h ago"
+            : $"{(int)age.TotalDays} days ago";
+        return $"{utc.Value.ToLocalTime():yyyy-MM-dd HH:mm} ({ago})";
     }
 }

@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-11-24 by "Release 1.2.0"
+Last updated 2026-12-15 by "Make `o sync status` report real sync state"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -14,7 +14,8 @@ Last updated 2026-11-24 by "Release 1.2.0"
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
-- Interactive picker (`o` with no args), git-based encrypted vault sync with opt-in auto-sync, backups, `o docs` generated HTML page.
+- Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
+- Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 
 ## In progress
 - Nothing.
@@ -26,9 +27,10 @@ Last updated 2026-11-24 by "Release 1.2.0"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Released 1.2.0: `Template` key type, stderr warnings, `$` fix, and Rest single-pass substitution (one tokenizing pass over url/header/body text; a referenced secret reaches the request unchanged and an extracted value containing `{{key:...}}` is not resolved).
-- Verified: all 130 unit tests pass on net8.0 and net10.0. Release run 45435348131 (tag `v1.2.0` at 9ce365e) succeeded: GitHub release "Release 1.2.0" has 6 binaries + SHA256SUMS + nupkg; NuGet push accepted via Trusted Publishing ("Your package was pushed").
-- Fixed on the way: linux-arm64 now builds on native `ubuntu-24.04-arm`; NuGet push moved from the expired `NUGET_API_KEY` secret to Trusted Publishing. A macOS arm64 runner shortage cancelled one build once; `gh run rerun --failed` fixed it.
+- `o sync status` used to print only "enabled"/"Ready to sync". Now `IGitSyncService.GetStatusAsync` fetches `origin/main`, compares the git blob hash of the local vault and of `origin/main:opener.dat` against the hash recorded at the last push/pull, and `SyncCommand` prints the state, last synced time and last error. Push/pull record bookkeeping in `~/.opener/sync-repo.state`. Unreleased (in CHANGELOG `[Unreleased]`).
+- Also fixed: sync repo sets `core.autocrlf false` (Windows autocrlf could alter vault bytes); pull runs `git checkout HEAD -- opener.dat` first to heal copies left by older versions.
+- Verified: 140 unit tests pass on net8.0 and net10.0; manual run against a local bare repo covered never-pushed, in sync, local edit, remote edit, both changed, pull, unreachable remote.
+- Previous release 1.2.0 (tag `v1.2.0` at 9ce365e) is published to GitHub and NuGet.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
@@ -39,6 +41,8 @@ Last updated 2026-11-24 by "Release 1.2.0"
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.
 - Rest `headers`/`body` deliberately get no `{0}`/`<name>` (XML bodies are full of `<tag>`); only `{{key:}}`/`{{var}}`. In a Rest url only an exact `{N}` is a placeholder (no `string.Format`).
+- Auto-sync only pushes (background, 5 s grace in `Program.cs`); it never pulls, so another machine's changes need `o sync pull`. Status is derived from real hashes, not from the recorded history, so a push cut off by that timeout shows as "Push needed".
+- `BackupCommand_WithoutPassword_CopiesDataFile` failed once on net10.0 in a parallel run and passed on rerun (likely the two TFMs racing on a shared path); not investigated.
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.

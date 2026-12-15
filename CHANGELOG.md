@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- `o sync status` now contacts the remote and says whether the vault is in sync, needs a push, needs a pull, or conflicts, shows when it last synced and the last sync error (a failed auto-sync used to be only a dim warning), and notes that auto-sync pushes but never pulls.
+
+### Fixed
+- The sync repo no longer applies git's `core.autocrlf` to the vault, which could alter its bytes on Windows. `o sync pull` also restores the vault file from git before copying it.
+
 ## [1.2.0] - 2026-11-24
 
 ### Added

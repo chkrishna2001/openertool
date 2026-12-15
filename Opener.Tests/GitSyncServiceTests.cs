@@ -188,6 +188,161 @@ public class GitSyncServiceTests : IDisposable
         Assert.False(service.IsConfigured());
     }
 
+    // ---- GetStatusAsync ----
+
+    private const string Remote = "git@github.com:me/vault.git";
+
+    /// <summary>What `git rev-parse origin/main:opener.dat` returns; null = remote has no vault.</summary>
+    private void SetRemoteVaultHash(string? hash) =>
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("rev-parse")), null, It.IsAny<TimeSpan?>()))
+            .Returns(hash == null ? new ProcessRunResult(128, "", "unknown revision") : new ProcessRunResult(0, hash + "\n", ""));
+
+    private static string BlobHash(string content)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA1);
+        sha.AppendData(System.Text.Encoding.ASCII.GetBytes($"blob {bytes.Length}\0"));
+        sha.AppendData(bytes);
+        return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+    }
+
+    private const string OriginalContent = "mock-encrypted-vault-content";
+
+    [Fact]
+    public async Task GetStatusAsync_NoRemote_IsNotConfigured()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig());
+
+        var status = await CreateService().GetStatusAsync();
+
+        Assert.Equal(SyncState.NotConfigured, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_LocalMatchesRemote_IsInSync()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        SetRemoteVaultHash(BlobHash(OriginalContent));
+
+        var status = await CreateService().GetStatusAsync();
+
+        Assert.Equal(SyncState.InSync, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_RemoteHasNoVault_NeedsPush()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        SetRemoteVaultHash(null);
+
+        var status = await CreateService().GetStatusAsync();
+
+        Assert.Equal(SyncState.PushNeeded, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_AfterPush_RecordsLastSuccess()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        var service = CreateService();
+        await service.PushAsync();
+        SetRemoteVaultHash(BlobHash(OriginalContent));
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(SyncState.InSync, status.State);
+        Assert.NotNull(status.LastSuccessUtc);
+        Assert.Null(status.LastError);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_VaultEditedAfterPush_NeedsPush()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        var service = CreateService();
+        await service.PushAsync();
+        File.WriteAllText(_dataFile, "edited-vault");
+        SetRemoteVaultHash(BlobHash(OriginalContent));
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(SyncState.PushNeeded, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_RemoteChangedAfterPush_NeedsPull()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        var service = CreateService();
+        await service.PushAsync();
+        SetRemoteVaultHash(BlobHash("vault-from-another-machine"));
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(SyncState.PullNeeded, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_BothChangedAfterPush_IsDiverged()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        var service = CreateService();
+        await service.PushAsync();
+        File.WriteAllText(_dataFile, "edited-vault");
+        SetRemoteVaultHash(BlobHash("vault-from-another-machine"));
+
+        var status = await service.GetStatusAsync();
+
+        Assert.Equal(SyncState.Diverged, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_NeverSyncedAndVaultsDiffer_IsDiverged()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        SetRemoteVaultHash(BlobHash("vault-from-another-machine"));
+
+        var status = await CreateService().GetStatusAsync();
+
+        Assert.Equal(SyncState.Diverged, status.State);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_FetchFails_IsRemoteUnreachable()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("fetch")), null, It.IsAny<TimeSpan?>()))
+            .Returns(new ProcessRunResult(128, "", "fatal: unable to access remote"));
+
+        var status = await CreateService().GetStatusAsync();
+
+        Assert.Equal(SyncState.RemoteUnreachable, status.State);
+        Assert.Contains("unable to access", status.Detail);
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_FailedPushIsReportedUntilNextSuccess()
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
+        var service = CreateService();
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>()))
+            .Returns(new ProcessRunResult(1, "", "denied"));
+        await service.PushAsync();
+        SetRemoteVaultHash(null);
+
+        var failed = await service.GetStatusAsync();
+        Assert.Contains("denied", failed.LastError);
+        Assert.NotNull(failed.LastAttemptUtc);
+        Assert.Null(failed.LastSuccessUtc);
+
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>()))
+            .Returns(new ProcessRunResult(0, "", ""));
+        await service.PushAsync();
+        var ok = await service.GetStatusAsync();
+        Assert.Null(ok.LastError);
+        Assert.NotNull(ok.LastSuccessUtc);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempRoot))

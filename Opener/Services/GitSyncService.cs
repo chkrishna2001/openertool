@@ -15,11 +15,41 @@ public record SyncResult(bool Success, string Message);
 /// Files-On-Demand). Git only ever sees ciphertext - it's used purely as a versioned
 /// transport for a binary blob, not as a place to diff/merge secrets.
 /// </summary>
+public enum SyncState
+{
+    NotConfigured,
+    GitMissing,
+    /// <summary>Neither this machine nor the remote has a vault yet.</summary>
+    NothingToSync,
+    InSync,
+    /// <summary>Local vault changed since the last sync; remote did not.</summary>
+    PushNeeded,
+    /// <summary>Remote vault changed since the last sync; local did not.</summary>
+    PullNeeded,
+    /// <summary>Both changed (or the two never synced and differ): a human must pick a side.</summary>
+    Diverged,
+    /// <summary>The remote could not be contacted, so remote state is unknown.</summary>
+    RemoteUnreachable,
+}
+
+/// <param name="State">Where the vault stands relative to the remote.</param>
+/// <param name="Detail">One-line human explanation, including the command to run when action is needed.</param>
+/// <param name="LastSuccessUtc">Last successful push or pull recorded on this machine, if any.</param>
+/// <param name="LastAttemptUtc">Last push attempt (successful or not) recorded on this machine, if any.</param>
+/// <param name="LastError">Error of the last failed attempt; null once a later attempt succeeded.</param>
+public record SyncStatusInfo(SyncState State, string Detail, DateTime? LastSuccessUtc, DateTime? LastAttemptUtc, string? LastError);
+
 public interface IGitSyncService
 {
     bool IsConfigured();
     Task<SyncResult> PushAsync();
     Task<SyncResult> PullAsync();
+
+    /// <summary>
+    /// Fetches the remote and compares it with the local vault, so the answer reflects what is
+    /// actually on both sides rather than just what is configured.
+    /// </summary>
+    Task<SyncStatusInfo> GetStatusAsync();
 }
 
 public class GitSyncService : IGitSyncService
@@ -82,14 +112,19 @@ public class GitSyncService : IGitSyncService
                 var pushResult = RunGitWithAuth(new[] { "push", "-u", "origin", Branch }, conf.GitSyncRemote);
                 if (pushResult.ExitCode != 0)
                 {
-                    return new SyncResult(false, $"Push failed: {FirstLine(pushResult.StandardError)}");
+                    var error = $"Push failed: {FirstLine(pushResult.StandardError)}";
+                    RecordFailure(error);
+                    return new SyncResult(false, error);
                 }
 
+                RecordSuccess(GitBlobHash(dataFile));
                 return new SyncResult(true, "Pushed to sync remote.");
             }
             catch (Exception ex)
             {
-                return new SyncResult(false, $"Push failed: {ex.Message}");
+                var error = $"Push failed: {ex.Message}";
+                RecordFailure(error);
+                return new SyncResult(false, error);
             }
         });
     }
@@ -123,6 +158,10 @@ public class GitSyncService : IGitSyncService
                         $"No local changes were made. Details: {FirstLine(pullResult.StandardError)}");
                 }
 
+                // Rewrite the working copy straight from the committed blob, so a copy left behind by an
+                // older version (with CRLF conversion applied) cannot be mistaken for the remote's vault.
+                RunGit(new[] { "checkout", "HEAD", "--", VaultFileName });
+
                 var pulledFile = Path.Combine(_syncRepoDir, VaultFileName);
                 if (!File.Exists(pulledFile))
                 {
@@ -143,6 +182,7 @@ public class GitSyncService : IGitSyncService
 
                 File.Copy(pulledFile, dataFile, true);
 
+                RecordSuccess(GitBlobHash(dataFile));
                 return new SyncResult(true, "Pulled from sync remote. Your previous vault was backed up to .backup/ first.");
             }
             catch (Exception ex)
@@ -150,6 +190,182 @@ public class GitSyncService : IGitSyncService
                 return new SyncResult(false, $"Pull failed: {ex.Message}");
             }
         });
+    }
+
+    public async Task<SyncStatusInfo> GetStatusAsync()
+    {
+        var conf = _configService.GetConfig();
+        var state = LoadState();
+        var lastSuccess = ParseTime(state, "lastSuccess");
+        var lastAttempt = ParseTime(state, "lastAttempt");
+        var lastError = state.TryGetValue("lastError", out var e) && !string.IsNullOrEmpty(e) ? e : null;
+
+        SyncStatusInfo Make(SyncState s, string detail) => new(s, detail, lastSuccess, lastAttempt, lastError);
+
+        if (string.IsNullOrWhiteSpace(conf.GitSyncRemote))
+        {
+            return Make(SyncState.NotConfigured, "No sync remote configured.");
+        }
+        if (!_runner.CommandExists(CommandName))
+        {
+            return Make(SyncState.GitMissing, "git is not installed or not on PATH.");
+        }
+
+        return await Task.Run(() =>
+        {
+            try
+            {
+                var dataFile = _configService.GetDataFilePath();
+                var localHash = File.Exists(dataFile) ? GitBlobHash(dataFile) : null;
+                state.TryGetValue("syncedHash", out var syncedHash);
+                if (string.IsNullOrEmpty(syncedHash)) syncedHash = null;
+
+                EnsureRepo(conf.GitSyncRemote);
+
+                string? remoteHash = null;
+                var fetch = RunGitWithAuth(new[] { "fetch", "origin", Branch }, conf.GitSyncRemote);
+                if (fetch.ExitCode != 0)
+                {
+                    // A brand-new empty remote has no branch yet: that is "nothing pushed", not an outage.
+                    if (!fetch.StandardError.Contains("couldn't find remote ref", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var local = localHash == null ? "no local vault"
+                            : localHash == syncedHash ? "your vault is unchanged since the last sync"
+                            : "your vault has changes since the last sync";
+                        return Make(SyncState.RemoteUnreachable,
+                            $"Could not reach the sync remote ({FirstLine(fetch.StandardError)}); {local}.");
+                    }
+                }
+                else
+                {
+                    var rev = RunGit(new[] { "rev-parse", $"origin/{Branch}:{VaultFileName}" });
+                    if (rev.ExitCode == 0 && !string.IsNullOrWhiteSpace(rev.StandardOutput))
+                    {
+                        remoteHash = rev.StandardOutput.Trim();
+                    }
+                }
+
+                if (localHash == null && remoteHash == null)
+                {
+                    return Make(SyncState.NothingToSync, "No vault on this machine or on the remote yet.");
+                }
+                if (localHash == remoteHash)
+                {
+                    // Self-heal the baseline (e.g. synced by an older version that kept no record).
+                    if (syncedHash != localHash) SaveState(state, s => s["syncedHash"] = localHash!);
+                    return Make(SyncState.InSync, "Local vault matches the remote.");
+                }
+                if (remoteHash == null)
+                {
+                    return Make(SyncState.PushNeeded, "The remote has no vault yet. Run 'o sync push'.");
+                }
+                if (localHash == null)
+                {
+                    return Make(SyncState.PullNeeded, "No local vault, but the remote has one. Run 'o sync pull'.");
+                }
+                if (syncedHash == null)
+                {
+                    return Make(SyncState.Diverged,
+                        "This machine has never synced with this remote and the two vaults differ. " +
+                        "'o sync pull' takes the remote's (your current vault is backed up first); " +
+                        "'o sync push' overwrites the remote with yours.");
+                }
+
+                var localChanged = localHash != syncedHash;
+                var remoteChanged = remoteHash != syncedHash;
+                if (localChanged && remoteChanged)
+                {
+                    return Make(SyncState.Diverged,
+                        "Both this machine and the remote changed since the last sync. " +
+                        "'o sync pull' takes the remote's (your current vault is backed up first); " +
+                        "'o sync push' overwrites the remote with yours.");
+                }
+                return localChanged
+                    ? Make(SyncState.PushNeeded, "Local changes are not on the remote yet. Run 'o sync push'.")
+                    : Make(SyncState.PullNeeded, "The remote has a newer vault. Run 'o sync pull'.");
+            }
+            catch (Exception ex)
+            {
+                return Make(SyncState.RemoteUnreachable, $"Could not check the sync remote: {ex.Message}");
+            }
+        });
+    }
+
+    // Sync bookkeeping lives beside the sync repo (not inside it, so it is never committed or pushed).
+    private string StateFile => _syncRepoDir.TrimEnd('/', '\\') + ".state";
+
+    private Dictionary<string, string> LoadState()
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            if (!File.Exists(StateFile)) return map;
+            foreach (var line in File.ReadAllLines(StateFile))
+            {
+                var idx = line.IndexOf('=');
+                if (idx > 0) map[line[..idx]] = line[(idx + 1)..];
+            }
+        }
+        catch
+        {
+            // Bookkeeping only: a corrupt or unreadable file just means "no history".
+        }
+        return map;
+    }
+
+    private void SaveState(Dictionary<string, string> state, Action<Dictionary<string, string>> change)
+    {
+        try
+        {
+            change(state);
+            var lines = new List<string>();
+            foreach (var kv in state) lines.Add($"{kv.Key}={kv.Value.Replace('\r', ' ').Replace('\n', ' ')}");
+            File.WriteAllLines(StateFile, lines);
+        }
+        catch
+        {
+            // Never let bookkeeping fail a sync.
+        }
+    }
+
+    private void RecordSuccess(string syncedHash)
+    {
+        var now = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        SaveState(LoadState(), s =>
+        {
+            s["lastSuccess"] = now;
+            s["lastAttempt"] = now;
+            s["lastError"] = string.Empty;
+            s["syncedHash"] = syncedHash;
+        });
+    }
+
+    private void RecordFailure(string error)
+    {
+        var now = DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        SaveState(LoadState(), s =>
+        {
+            s["lastAttempt"] = now;
+            s["lastError"] = error;
+        });
+    }
+
+    private static DateTime? ParseTime(Dictionary<string, string> state, string key) =>
+        state.TryGetValue(key, out var v) &&
+        DateTime.TryParse(v, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind, out var t)
+            ? t.ToUniversalTime()
+            : null;
+
+    /// <summary>Same value `git hash-object` gives, so it can be compared with `git rev-parse ref:path`.</summary>
+    private static string GitBlobHash(string path)
+    {
+        var content = File.ReadAllBytes(path);
+        var header = Encoding.ASCII.GetBytes($"blob {content.Length}\0");
+        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA1);
+        sha.AppendData(header);
+        sha.AppendData(content);
+        return Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
     }
 
     private void EnsureRepo(string remote)
@@ -166,6 +382,9 @@ public class GitSyncService : IGitSyncService
         // user.email/user.name configured - this repo is never inspected by a human.
         RunGit(new[] { "config", "user.email", "opener-cli@local" });
         RunGit(new[] { "config", "user.name", "Opener CLI" });
+        // The vault is an opaque binary blob: never let a global core.autocrlf (the Windows default)
+        // rewrite its line endings, or the checked-out file stops matching what git stores.
+        RunGit(new[] { "config", "core.autocrlf", "false" });
 
         var addResult = RunGit(new[] { "remote", "add", "origin", remote });
         if (addResult.ExitCode != 0)
