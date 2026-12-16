@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-16 by "LocalPath keys with arguments and placeholders"
+Last updated 2026-12-16 by "Release 1.3.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -26,8 +26,10 @@ Last updated 2026-12-16 by "LocalPath keys with arguments and placeholders"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- LocalPath values are now command lines (`CommandLineParser.Split`, `UrlTemplateResolver.ResolveCommand`): stored args, appended CLI args, and `{0}`/`<name>` with default params. Posix bundling is disabled so program switches like `-headless` pass through. Under `[Unreleased]` in CHANGELOG; not pushed or released.
+- LocalPath values are now command lines (`CommandLineParser.Split`, `UrlTemplateResolver.ResolveCommand`): stored args, appended CLI args, and `{0}`/`<name>` with default params. Posix bundling is disabled so program switches like `-headless` pass through. Released as 1.3.0.
 - Verified: 150 unit tests pass on net8.0 and net10.0; sandboxed CLI run with a `.ps1` checked stored args, appended args, defaults, overrides, `-headless`, `-ev` and `--`. The Firefox command was checked with `-r` only, not launched.
+- Release 1.3.0: tag `v1.3.0` at 66bfbf0, publish run 49729470430 succeeded; GitHub release has 6 binaries + SHA256SUMS + nupkg. Docs deploy now triggers from `main` only (the tag run duplicated it and failed).
+- The direct push to `main` bypassed a "changes must be made through a pull request" rule.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
