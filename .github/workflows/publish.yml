@@ -282,3 +282,12 @@ jobs:
         files: |
           ./nupkg/*.nupkg
           ./binaries/*
+
+  docs:
+    name: Deploy Documentation
+    needs: publish
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-docs.yml

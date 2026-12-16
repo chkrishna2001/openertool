@@ -1,9 +1,9 @@
 name: Deploy Documentation
 
+# Released docs only: publish.yml calls this after the NuGet push, so the two never drift.
+# A manual run publishes whatever the chosen ref contains.
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
   workflow_dispatch:
 
 permissions:

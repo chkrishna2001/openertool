@@ -28,7 +28,7 @@ Last updated 2026-12-16 by "Release 1.3.0"
 ## Last session
 - LocalPath values are now command lines (`CommandLineParser.Split`, `UrlTemplateResolver.ResolveCommand`): stored args, appended CLI args, and `{0}`/`<name>` with default params. Posix bundling is disabled so program switches like `-headless` pass through. Released as 1.3.0.
 - Verified: 150 unit tests pass on net8.0 and net10.0; sandboxed CLI run with a `.ps1` checked stored args, appended args, defaults, overrides, `-headless`, `-ev` and `--`. The Firefox command was checked with `-r` only, not launched.
-- Release 1.3.0: tag `v1.3.0` at 66bfbf0, publish run 49729470430 succeeded; GitHub release has 6 binaries + SHA256SUMS + nupkg. Docs deploy now triggers from `main` only (the tag run duplicated it and failed).
+- Release 1.3.0: tag `v1.3.0` at 66bfbf0, publish run 49729470430 succeeded; GitHub release has 6 binaries + SHA256SUMS + nupkg. The tag docs run failed as a duplicate of the `main` one; docs now deploy from `publish.yml` after the NuGet push (unverified until the next release).
 - The direct push to `main` bypassed a "changes must be made through a pull request" rule.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
@@ -49,4 +49,4 @@ Last updated 2026-12-16 by "Release 1.3.0"
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-24.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
 - NuGet push uses Trusted Publishing (`NuGet/login@v1`, user `chkrishna2001`, job needs `id-token: write`); the nuget.org policy must name repo `chkrishna2001/openertool` and workflow `publish.yml`. Renaming the workflow file breaks publishing until the policy is updated. The old `NUGET_API_KEY` secret expired 2026-11 and is no longer used.
 - Re-running a failed job uses the workflow file from the tagged commit; a workflow fix needs the tag moved (or a new version).
-- Docs deploy sometimes fails with "No artifacts named github-pages" right after a successful upload; start a fresh run (`gh workflow run deploy-docs.yml --ref main`), since re-running the same run then finds two artifacts.
+- Docs deploy sometimes fails with "No artifacts named github-pages" right after a successful upload; start a fresh run (`gh workflow run deploy-docs.yml --ref vx.y.z`, the released tag), since re-running the same run then finds two artifacts.
