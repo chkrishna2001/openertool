@@ -72,82 +72,15 @@ public static class UrlTemplateResolver
             return result;
         }
 
-        var matches = SinglePassTokenRegex.Matches(result.Value);
+        var matches = SinglePassTokenRegex.Matches(result.Value).ToList();
         if (matches.Count == 0)
         {
             return result;
         }
 
-        var indexedValues = new Dictionary<int, string>();
-        var namedValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        if (placeholders)
-        {
-            var (namedArgs, positionalArgs) = SplitArgs(args);
-
-            // Indexed {N} first: {N} takes positional arg N; the highest index decides how many are consumed.
-            var maxIndex = -1;
-            foreach (Match m in matches)
-            {
-                if (m.Groups["index"].Success && int.TryParse(m.Groups["index"].Value, out var idx))
-                {
-                    maxIndex = Math.Max(maxIndex, idx);
-                    if (idx < positionalArgs.Count)
-                    {
-                        indexedValues[idx] = positionalArgs[idx];
-                    }
-                }
-            }
-
-            var consumed = 0;
-            if (maxIndex >= 0)
-            {
-                consumed = Math.Min(positionalArgs.Count, maxIndex + 1);
-                if (positionalArgs.Count < maxIndex + 1)
-                {
-                    result.Warnings.Add("Some indexed placeholders were missing input values and were left unresolved.");
-                }
-            }
-
-            // Then <name> in order of first appearance: name=value, next unused positional, default.
-            var placeholderOrder = matches
-                .Where(m => m.Groups["name"].Success)
-                .Select(m => m.Groups["name"].Value)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            if (placeholderOrder.Count > 0)
-            {
-                var aliases = MergeAliases(globalAliases, keyAliases);
-                var defaults = MergeDefaults(globalDefaults, keyDefaults);
-                var positionalIndex = consumed;
-
-                foreach (var placeholder in placeholderOrder)
-                {
-                    if (namedArgs.TryGetValue(placeholder, out var explicitValue))
-                    {
-                        namedValues[placeholder] = ResolveAlias(aliases, placeholder, explicitValue);
-                    }
-                    else if (positionalIndex < positionalArgs.Count)
-                    {
-                        namedValues[placeholder] = ResolveAlias(aliases, placeholder, positionalArgs[positionalIndex++]);
-                    }
-                    else if (defaults.TryGetValue(placeholder, out var defaultValue))
-                    {
-                        namedValues[placeholder] = ResolveAlias(aliases, placeholder, defaultValue);
-                    }
-                    else
-                    {
-                        result.Warnings.Add($"No value provided for <{placeholder}>. Keeping placeholder as-is.");
-                    }
-                }
-
-                if (positionalIndex < positionalArgs.Count)
-                {
-                    result.Warnings.Add("Some positional arguments were unused.");
-                }
-            }
-        }
+        var values = placeholders
+            ? ResolvePlaceholderValues(matches, args, globalAliases, globalDefaults, keyAliases, keyDefaults, result.Warnings)
+            : null;
 
         // Evaluator, not a replacement string: values are inserted verbatim ($1 etc. are not group references).
         result.Value = SinglePassTokenRegex.Replace(result.Value, m =>
@@ -157,20 +90,168 @@ public static class UrlTemplateResolver
                 return resolveDoubleBrace?.Invoke(m.Groups["inner"].Value) ?? m.Value;
             }
 
-            if (!placeholders)
-            {
-                return m.Value;
-            }
-
-            if (m.Groups["index"].Success)
-            {
-                return int.TryParse(m.Groups["index"].Value, out var idx) && indexedValues.TryGetValue(idx, out var v) ? v : m.Value;
-            }
-
-            return namedValues.TryGetValue(m.Groups["name"].Value, out var named) ? named ?? string.Empty : m.Value;
+            return values?.Lookup(m) ?? m.Value;
         });
 
         return result;
+    }
+
+    /// <summary>
+    /// Placeholders over an already-split command line. Each part is resolved on its own, so a
+    /// value with spaces stays one argument. Positional args fill placeholders only up to the
+    /// first "-" option, so `o key -Verbose` passes the switch through instead of consuming it.
+    /// </summary>
+    internal static ActionService.LocalCommand ResolveCommand(
+        List<string> parts,
+        string[]? args,
+        Dictionary<string, Dictionary<string, string>>? globalAliases,
+        Dictionary<string, string>? globalDefaults,
+        Dictionary<string, Dictionary<string, string>>? keyAliases,
+        Dictionary<string, string>? keyDefaults)
+    {
+        args ??= Array.Empty<string>();
+        var matches = parts.SelectMany(p => SinglePassTokenRegex.Matches(p))
+            .Where(m => m.Groups["index"].Success || m.Groups["name"].Success)
+            .ToList();
+
+        if (matches.Count == 0)
+        {
+            return new ActionService.LocalCommand(parts, args, false, new List<string>());
+        }
+
+        var names = new HashSet<string>(
+            matches.Where(m => m.Groups["name"].Success).Select(m => m.Groups["name"].Value),
+            StringComparer.OrdinalIgnoreCase);
+        var maxIndex = matches.Max(m => int.TryParse(m.Groups["index"].Value, out var i) ? i : -1);
+
+        // How many positionals the placeholders can take: every {N}, then each <name> not given by name.
+        var (namedArgs, _) = SplitArgs(args);
+        var wanted = maxIndex + 1 + names.Count(n => !namedArgs.ContainsKey(n));
+
+        var consumable = new List<string>();
+        var passThrough = new List<string>();
+        var seenOption = false;
+
+        foreach (var arg in args)
+        {
+            var isNameValue = TryParseKeyValue(arg, out var name, out _);
+            if (isNameValue && names.Contains(name))
+            {
+                consumable.Add(arg);
+                continue;
+            }
+
+            seenOption |= arg.StartsWith('-');
+            if (!seenOption && !isNameValue && wanted > 0)
+            {
+                consumable.Add(arg);
+                wanted--;
+            }
+            else
+            {
+                passThrough.Add(arg);
+            }
+        }
+
+        var warnings = new List<string>();
+        var values = ResolvePlaceholderValues(matches, consumable.ToArray(), globalAliases, globalDefaults, keyAliases, keyDefaults, warnings);
+        var resolved = parts
+            .Select(p => SinglePassTokenRegex.Replace(p, m => values.Lookup(m) ?? m.Value))
+            .ToList();
+
+        return new ActionService.LocalCommand(resolved, passThrough.ToArray(), true, warnings);
+    }
+
+    private sealed record PlaceholderValues(Dictionary<int, string> Indexed, Dictionary<string, string> Named)
+    {
+        public string? Lookup(Match m)
+        {
+            if (m.Groups["index"].Success)
+            {
+                return int.TryParse(m.Groups["index"].Value, out var idx) && Indexed.TryGetValue(idx, out var v) ? v : null;
+            }
+
+            return m.Groups["name"].Success && Named.TryGetValue(m.Groups["name"].Value, out var named) ? named ?? string.Empty : null;
+        }
+    }
+
+    private static PlaceholderValues ResolvePlaceholderValues(
+        IReadOnlyList<Match> matches,
+        string[]? args,
+        Dictionary<string, Dictionary<string, string>>? globalAliases,
+        Dictionary<string, string>? globalDefaults,
+        Dictionary<string, Dictionary<string, string>>? keyAliases,
+        Dictionary<string, string>? keyDefaults,
+        List<string> warnings)
+    {
+        var indexedValues = new Dictionary<int, string>();
+        var namedValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var (namedArgs, positionalArgs) = SplitArgs(args);
+
+        // Indexed {N} first: {N} takes positional arg N; the highest index decides how many are consumed.
+        var maxIndex = -1;
+        foreach (var m in matches)
+        {
+            if (m.Groups["index"].Success && int.TryParse(m.Groups["index"].Value, out var idx))
+            {
+                maxIndex = Math.Max(maxIndex, idx);
+                if (idx < positionalArgs.Count)
+                {
+                    indexedValues[idx] = positionalArgs[idx];
+                }
+            }
+        }
+
+        var consumed = 0;
+        if (maxIndex >= 0)
+        {
+            consumed = Math.Min(positionalArgs.Count, maxIndex + 1);
+            if (positionalArgs.Count < maxIndex + 1)
+            {
+                warnings.Add("Some indexed placeholders were missing input values and were left unresolved.");
+            }
+        }
+
+        // Then <name> in order of first appearance: name=value, next unused positional, default.
+        var placeholderOrder = matches
+            .Where(m => m.Groups["name"].Success)
+            .Select(m => m.Groups["name"].Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (placeholderOrder.Count > 0)
+        {
+            var aliases = MergeAliases(globalAliases, keyAliases);
+            var defaults = MergeDefaults(globalDefaults, keyDefaults);
+            var positionalIndex = consumed;
+
+            foreach (var placeholder in placeholderOrder)
+            {
+                if (namedArgs.TryGetValue(placeholder, out var explicitValue))
+                {
+                    namedValues[placeholder] = ResolveAlias(aliases, placeholder, explicitValue);
+                }
+                else if (positionalIndex < positionalArgs.Count)
+                {
+                    namedValues[placeholder] = ResolveAlias(aliases, placeholder, positionalArgs[positionalIndex++]);
+                }
+                else if (defaults.TryGetValue(placeholder, out var defaultValue))
+                {
+                    namedValues[placeholder] = ResolveAlias(aliases, placeholder, defaultValue);
+                }
+                else
+                {
+                    warnings.Add($"No value provided for <{placeholder}>. Keeping placeholder as-is.");
+                }
+            }
+
+            if (positionalIndex < positionalArgs.Count)
+            {
+                warnings.Add("Some positional arguments were unused.");
+            }
+        }
+
+        return new PlaceholderValues(indexedValues, namedValues);
     }
 
     private static (Dictionary<string, string> Named, List<string> Positional) SplitArgs(string[]? args)

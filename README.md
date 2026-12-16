@@ -161,7 +161,25 @@ o api-response
 ```
 
 #### 4. Local Scripts & Folders (`LocalPath`)
-Launch local tools or scripts. Supports absolute paths.
+Launch local tools or scripts. The value is a path, optionally followed by arguments.
+
+```powershell
+# Stored arguments. Unquoted spaces in the path are fine when the file exists.
+o add ff 'C:\Program Files\Mozilla Firefox\firefox.exe --remote-debugging-port 9339' -t LocalPath
+o ff
+o ff -private          # extra arguments are appended after the stored ones
+
+# Defaults you can override: {0} / <name> placeholders plus --default-params
+o add deploy 'C:\scripts\deploy.ps1 -Env <env> -Port <port>' -t LocalPath --default-params '{ "env": "dev", "port": "8080" }'
+o deploy               # -Env dev -Port 8080
+o deploy port=9000     # -Env dev -Port 9000
+o deploy prod -Verbose # -Env prod -Port 8080 -Verbose
+```
+
+Positional values fill placeholders only until the first argument starting with `-`.
+Quote arguments that contain spaces (`""` inside quotes is a literal quote). `o`'s own
+flags (`-r`, `-c`, `-s`, `-e`, `-v`, `-h`) are still read by `o`; put `--` before them to
+pass them to the program (from PowerShell, write `'--'`).
 
 #### 5. REST API Client (`Rest`)
 Store and execute API requests. Value must be a JSON object.

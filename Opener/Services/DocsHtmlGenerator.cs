@@ -822,6 +822,13 @@ o logs  # Opens the directory in explorer</code></pre>
             <p>Supply the <code>-e</code> / <code>--elevated</code> flag, or create the key with elevation to automatically run it with admin/sudo privileges.</p>
             <pre><code>o add hosts "C:\Windows\System32\drivers\etc\hosts" -t LocalPath -e
 o hosts  # Opens hosts in notepad as administrator</code></pre>
+
+            <h3>3. Arguments, defaults and overrides</h3>
+            <p>The value may carry arguments after the path. Extra CLI arguments are appended; <code>{0}</code> / <code>&lt;name&gt;</code> placeholders take CLI values or <code>--default-params</code>.</p>
+            <pre><code>o add ff 'C:\Program Files\Mozilla Firefox\firefox.exe --remote-debugging-port &lt;port&gt;' -t LocalPath --default-params '{ "port": "9339" }'
+o ff              # port 9339
+o ff port=9400    # port 9400
+o ff -private     # port 9339, plus -private</code></pre>
         </section>
 
         <!-- REST CLIENT -->

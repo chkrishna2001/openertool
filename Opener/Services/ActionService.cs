@@ -202,18 +202,27 @@ public class ActionService : IActionService
 
     private void HandleLocalPath(OKey key, string[] args, bool returnValue = false, bool forceCopy = false, bool elevated = false)
     {
-        if (returnValue)
+        var command = ResolveLocalCommand(key, args, _configService?.GetConfig());
+        WriteWarnings(command.Warnings);
+
+        if (returnValue || forceCopy)
         {
-            Console.WriteLine(key.Value);
+            // Without placeholders the stored text is returned untouched.
+            var text = command.HasPlaceholders ? CommandLineParser.Join(command.Parts) : key.Value;
+            if (returnValue)
+            {
+                Console.WriteLine(text);
+            }
+            else
+            {
+                TryCopyToClipboard(text, "Value");
+            }
+
             return;
         }
 
-        if (forceCopy)
-        {
-            TryCopyToClipboard(key.Value, "Value");
-            return;
-        }
-
+        var path = command.Parts[0];
+        var runArgs = command.Parts.Skip(1).Concat(command.PassThrough).ToArray();
         bool isElevated = key.Elevated || elevated;
         ProcessStartInfo psi;
 
@@ -225,21 +234,21 @@ public class ActionService : IActionService
                 FileName = "sudo",
                 UseShellExecute = false
             };
-            psi.ArgumentList.Add(key.Value);
-            if (args != null) foreach (var arg in args) psi.ArgumentList.Add(arg);
+            psi.ArgumentList.Add(path);
+            foreach (var arg in runArgs) psi.ArgumentList.Add(arg);
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            psi = BuildWindowsLocalPathProcessStartInfo(key.Value, args, isElevated);
+            psi = BuildWindowsLocalPathProcessStartInfo(path, runArgs, isElevated);
         }
         else
         {
             psi = new ProcessStartInfo
             {
-                FileName = key.Value,
+                FileName = path,
                 UseShellExecute = true
             };
-            if (args != null) foreach (var arg in args) psi.ArgumentList.Add(arg);
+            foreach (var arg in runArgs) psi.ArgumentList.Add(arg);
         }
 
         try
@@ -257,10 +266,33 @@ public class ActionService : IActionService
                 return;
             }
 
-            // Fallback for non-executable files or different platforms
-            OpenUrl(key.Value);
+            // Fallback for non-executable files or different platforms. Opening cannot
+            // carry arguments, so report the failure instead of dropping them.
+            if (runArgs.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[red]Failed to run:[/] {Markup.Escape(path)} - {Markup.Escape(ex.Message)}");
+                return;
+            }
+
+            OpenUrl(path);
         }
     }
+
+    internal sealed record LocalCommand(List<string> Parts, string[] PassThrough, bool HasPlaceholders, List<string> Warnings);
+
+    /// <summary>
+    /// LocalPath keys: the value is a path, optionally followed by stored arguments. {0} and
+    /// &lt;name&gt; placeholders in it are filled from the CLI args (with aliases/defaults); args
+    /// that fill no placeholder are passed through after the stored ones.
+    /// </summary>
+    internal static LocalCommand ResolveLocalCommand(OKey key, string[]? args, OpenerConfig? conf)
+        => UrlTemplateResolver.ResolveCommand(
+            CommandLineParser.Split(key.Value),
+            args,
+            conf?.GlobalUrlAliases,
+            conf?.GlobalDefaultParams,
+            key.UrlAliases,
+            key.DefaultParams);
 
     /// <summary>
     /// ShellExecuteEx's "runas" verb only applies to executables (.exe/.com/.bat/.cmd) - see

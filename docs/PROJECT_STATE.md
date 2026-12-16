@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-15 by "Make `o sync status` report real sync state"
+Last updated 2026-12-16 by "LocalPath keys with arguments and placeholders"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -10,8 +10,8 @@ Last updated 2026-12-15 by "Make `o sync status` report real sync state"
 
 ## Done
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
-- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
-- Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, Rest url, EmailTemplate, CalendarEvent, Template.
+- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
+- Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
@@ -22,15 +22,12 @@ Last updated 2026-12-15 by "Make `o sync status` report real sync state"
 
 ## Remaining
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
-- Optional: placeholders for LocalPath (placeholders consume args, the rest pass through as argv).
 - linux-x64 AOT builds on `ubuntu-latest` (now 26.04), so the binary needs that release's glibc; pin it to `ubuntu-24.04` like arm64 so it runs on older distros.
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- `o sync status` used to print only "enabled"/"Ready to sync". Now `IGitSyncService.GetStatusAsync` fetches `origin/main`, compares the git blob hash of the local vault and of `origin/main:opener.dat` against the hash recorded at the last push/pull, and `SyncCommand` prints the state, last synced time and last error. Push/pull record bookkeeping in `~/.opener/sync-repo.state`. Released as 1.2.1.
-- Also fixed: sync repo sets `core.autocrlf false` (Windows autocrlf could alter vault bytes); pull runs `git checkout HEAD -- opener.dat` first to heal copies left by older versions.
-- Verified: 140 unit tests pass on net8.0 and net10.0; manual run against a local bare repo covered never-pushed, in sync, local edit, remote edit, both changed, pull, unreachable remote.
-- Release 1.2.1: tag `v1.2.1`, publish run 49505668391 succeeded; GitHub release has 6 binaries + SHA256SUMS + nupkg. 1.2.0 is tag `v1.2.0` at 9ce365e.
+- LocalPath values are now command lines (`CommandLineParser.Split`, `UrlTemplateResolver.ResolveCommand`): stored args, appended CLI args, and `{0}`/`<name>` with default params. Posix bundling is disabled so program switches like `-headless` pass through. Under `[Unreleased]` in CHANGELOG; not pushed or released.
+- Verified: 150 unit tests pass on net8.0 and net10.0; sandboxed CLI run with a `.ps1` checked stored args, appended args, defaults, overrides, `-headless`, `-ev` and `--`. The Firefox command was checked with `-r` only, not launched.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
@@ -43,6 +40,7 @@ Last updated 2026-12-15 by "Make `o sync status` report real sync state"
 - Rest `headers`/`body` deliberately get no `{0}`/`<name>` (XML bodies are full of `<tag>`); only `{{key:}}`/`{{var}}`. In a Rest url only an exact `{N}` is a placeholder (no `string.Format`).
 - Auto-sync only pushes (background, 5 s grace in `Program.cs`); it never pulls, so another machine's changes need `o sync pull`. Status is derived from real hashes, not from the recorded history, so a push cut off by that timeout shows as "Push needed".
 - `BackupCommand_WithoutPassword_CopiesDataFile` failed once on net10.0 in a parallel run and passed on rerun (likely the two TFMs racing on a shared path); not investigated.
+- LocalPath: a value that exists on disk is one path; else the longest existing file prefix is the path; else only a bare command name is split from its args. Positional args fill placeholders only before the first `-` argument.
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.

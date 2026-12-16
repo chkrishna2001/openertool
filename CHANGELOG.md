@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `LocalPath` keys can store arguments after the path (`...\firefox.exe --remote-debugging-port 9339`), and take `{0}` / `<name>` placeholders with default params, so a script can run with its defaults or with passed values. Unfilled arguments are appended.
+
+### Changed
+- Short flags are no longer bundled (`-rc` must be written `-r -c`), so switches meant for the launched program, such as `-headless`, are passed through instead of being read as `-h`.
+
 ## [1.2.1] - 2026-12-15
 
 ### Changed
