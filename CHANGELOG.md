@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-17
+
+### Added
+- `o add` and `o update` take `--from-file <path>` (`-` reads piped input) and `--from-clipboard`, for every key type, so large or multi-line values don't have to be typed on the command line. The contents are copied into the vault and one trailing newline is removed.
+
+### Changed
+- **Breaking:** for `JsonData`, `Rest`, `EmailTemplate` and `CalendarEvent`, a typed value is no longer read as a file path or `-`. Use `--from-file`; the old form now fails with that hint instead of storing the path.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

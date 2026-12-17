@@ -18,7 +18,8 @@ public class OpenerRootCommand : RootCommand
         ICredentialService credentialService,
         IGraphAuthService graphAuthService,
         IGitSyncService gitSyncService,
-        IAnsiConsole? console = null)
+        IAnsiConsole? console = null,
+        Func<string?>? readClipboard = null)
         : base("Opener Tool - quickly open links, paths, stored data, and REST shortcuts.\n\n" +
                "Examples:\n" +
                "  o list\n" +
@@ -52,8 +53,8 @@ public class OpenerRootCommand : RootCommand
         AddOption(viewOpt);
 
         // --- Register Subcommands ---
-        AddCommand(new AddCommand(storageService, console, configService, gitSyncService));
-        AddCommand(new UpdateCommand(storageService, console, configService, gitSyncService));
+        AddCommand(new AddCommand(storageService, console, configService, gitSyncService, readClipboard));
+        AddCommand(new UpdateCommand(storageService, console, configService, gitSyncService, readClipboard));
         AddCommand(new DeleteCommand(storageService, console, configService, gitSyncService));
         AddCommand(new ListCommand(storageService, console));
         AddCommand(new ViewCommand(storageService, console));

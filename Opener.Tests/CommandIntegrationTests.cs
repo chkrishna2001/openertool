@@ -66,32 +66,98 @@ public class CommandIntegrationTests
         )), Times.Once);
     }
 
-    [Fact]
-    public async Task AddCommand_JsonTypeWithFilePath_ResolvesValueFromFile()
+    private async Task<List<OKey>> RunAdd(string[] args, string? clipboard = null, List<OKey>? keys = null)
     {
-        _storageMock.Setup(s => s.GetKeys()).Returns(new List<OKey>());
-        var parser = CreateParser();
+        keys ??= new List<OKey>();
+        _storageMock.Setup(s => s.GetKeys()).Returns(keys);
+        var root = new OpenerRootCommand(_configMock.Object, _storageMock.Object, _actionMock.Object,
+            _credentialMock.Object, _graphAuthMock.Object, _gitSyncMock.Object, _testConsole, () => clipboard);
+        Assert.Equal(0, await new CommandLineBuilder(root).UseDefaults().Build().InvokeAsync(args));
+        return keys;
+    }
 
-        var tempFile = Path.Combine(Path.GetTempPath(), "test-template-" + Guid.NewGuid().ToString("N") + ".json");
-        var jsonContent = "{\"to\":\"user@example.com\"}";
-        File.WriteAllText(tempFile, jsonContent);
+    private static async Task WithFile(string content, Func<string, Task> test)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "opener-value-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(path, content);
+        try { await test(path); }
+        finally { File.Delete(path); }
+    }
 
+    [Theory]
+    [InlineData("Data")]
+    [InlineData("Template")]
+    [InlineData("EmailTemplate")]
+    public Task AddCommand_FromFile_StoresContentsWithoutFinalNewline(string type) =>
+        WithFile("{\"to\":\"a@b.com\",\n\"n\":1}\r\n", async path =>
+        {
+            var keys = await RunAdd(new[] { "add", "k", "--from-file", path, "-t", type });
+
+            Assert.Equal("{\"to\":\"a@b.com\",\n\"n\":1}", Assert.Single(keys).Value);
+        });
+
+    [Fact]
+    public async Task AddCommand_FromPipe_ReadsStandardInput()
+    {
+        var original = Console.In;
+        Console.SetIn(new StringReader("line one\nline two\n"));
         try
         {
-            var exitCode = await parser.InvokeAsync($"add myemail \"{tempFile.Replace("\\", "\\\\")}\" -t EmailTemplate");
+            var keys = await RunAdd(new[] { "add", "k", "--from-file", "-" });
 
-            Assert.Equal(0, exitCode);
-            _storageMock.Verify(s => s.SaveKeys(It.Is<List<OKey>>(list =>
-                list.Count == 1 &&
-                list[0].Key == "myemail" &&
-                list[0].Value == jsonContent &&
-                list[0].KeyType == OKeyType.EmailTemplate
-            )), Times.Once);
+            Assert.Equal("line one\nline two", Assert.Single(keys).Value);
         }
-        finally
-        {
-            if (File.Exists(tempFile)) File.Delete(tempFile);
-        }
+        finally { Console.SetIn(original); }
+    }
+
+    [Fact]
+    public async Task AddCommand_FromClipboard_StoresClipboardText()
+    {
+        var keys = await RunAdd(new[] { "add", "k", "--from-clipboard" }, clipboard: "@first\n--second\n");
+
+        Assert.Equal("@first\n--second", Assert.Single(keys).Value);
+    }
+
+    [Fact]
+    public Task AddCommand_TypedPath_IsStoredAsTextForData() => WithFile("secret", async path =>
+    {
+        var keys = await RunAdd(new[] { "add", "k", path });
+
+        Assert.Equal(path, Assert.Single(keys).Value);
+    });
+
+    [Fact]
+    public Task AddCommand_TypedPathForJsonType_AsksForFromFile() => WithFile("{}", async path =>
+    {
+        var keys = await RunAdd(new[] { "add", "k", path, "-t", "Rest" });
+
+        Assert.Empty(keys);
+        Assert.Contains("--from-file", _testConsole.Output);
+    });
+
+    [Theory]
+    [InlineData(new object[] { new[] { "add", "k" } })]
+    [InlineData(new object[] { new[] { "add", "k", "typed", "--from-clipboard" } })]
+    [InlineData(new object[] { new[] { "add", "k", "--from-file", "x", "--from-clipboard" } })]
+    [InlineData(new object[] { new[] { "add", "k", "--from-file", "no-such-file.txt" } })]
+    [InlineData(new object[] { new[] { "add", "k", "--from-clipboard" } })]
+    public async Task AddCommand_WithoutOneReadableSource_AddsNothing(string[] args)
+    {
+        var keys = await RunAdd(args);
+
+        Assert.Empty(keys);
+        _storageMock.Verify(s => s.SaveKeys(It.IsAny<List<OKey>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateCommand_FromClipboard_ReplacesTotpSecretFromUri()
+    {
+        var existing = new OKey { Key = "k", Value = "old", KeyType = OKeyType.Totp };
+
+        await RunAdd(new[] { "update", "k", "--from-clipboard" },
+            clipboard: "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP\n", keys: new List<OKey> { existing });
+
+        Assert.Equal("JBSWY3DPEHPK3PXP", existing.Value);
     }
 
     [Fact]

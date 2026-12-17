@@ -142,6 +142,18 @@ Placeholder resolution rules:
 - Alias maps are applied per placeholder (for example, `env: { d: -dev, u: -uat, p: "" }`).
 - Defaults are used for missing named values.
 
+#### Large or multi-line values
+`o add` and `o update` can take the value from a file, a pipe or the clipboard, for any key type:
+
+```powershell
+o add notes --from-file .\notes.txt
+Get-Content -Raw .\notes.txt | o update notes --from-file -
+o add cert --from-clipboard
+```
+
+The contents are copied into the vault once; editing the file later doesn't change the key.
+One trailing newline is removed. A value typed on the command line is always stored as typed.
+
 #### 2. Secrets & Clipboard (`Data`)
 Store API keys, connection strings, or passwords.
 

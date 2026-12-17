@@ -10,10 +10,12 @@ namespace Opener.Commands;
 
 public class AddCommand : Command
 {
-    public AddCommand(IStorageService storageService, IAnsiConsole? console = null, IConfigService? configService = null, IGitSyncService? gitSyncService = null)
+    public AddCommand(IStorageService storageService, IAnsiConsole? console = null, IConfigService? configService = null, IGitSyncService? gitSyncService = null, Func<string?>? readClipboard = null)
         : base("add", "Add a new key.\n\n" +
                      "Examples:\n" +
                      "  o add token \"secret-value\" -t Data\n" +
+                     "  o add notes --from-file notes.txt   # file contents, any type; '-' reads piped input\n" +
+                     "  o add cert --from-clipboard         # the text on the clipboard\n" +
                      "  o add jira \"https://jira.company.com/browse/{0}\" -t WebPath\n" +
                      "  o add api \"https://nvidia<env>.domain.com/<region>/<user>\" -t WebPath\n" +
                      "  o add github JBSWY3DPEHPK3PXP -t Totp   # base32 secret, or paste a full otpauth:// URI\n" +
@@ -26,21 +28,30 @@ public class AddCommand : Command
         var _console = console ?? AnsiConsole.Console;
 
         var keyArg = new Argument<string>("key", "Unique key name, for example jira or api.");
-        var valArg = new Argument<string>("value", "Stored value. Meaning depends on --type: URL template, local path with optional arguments, data, JSON, REST JSON, a TOTP base32 secret / otpauth:// URI, or text with {0}/<name> placeholders.");
+        var source = new ValueSource("Value to store. Meaning depends on --type: URL template, local path with optional arguments, data, JSON, REST JSON, a TOTP base32 secret / otpauth:// URI, or text with {0}/<name> placeholders.", _console, readClipboard);
         var typeOpt = new Option<OKeyType>(new[] { "-t", "--type" }, () => OKeyType.Data, "Key type: WebPath, LocalPath, Data, JsonData, Rest, EmailTemplate, CalendarEvent, Totp, or Template.");
         var urlAliasesOpt = new Option<string?>(new[] { "--url-aliases" }, "Per-key alias map JSON. " + CommandHelpers.UrlAliasJsonHelp);
         var defaultParamsOpt = new Option<string?>(new[] { "--default-params" }, "Per-key default params JSON. " + CommandHelpers.DefaultParamsJsonHelp);
         var elevatedOpt = new Option<bool>(new[] { "-e", "--elevated" }, "Execute the key in elevated mode (admin/sudo)");
 
         AddArgument(keyArg);
-        AddArgument(valArg);
+        source.AddTo(this);
         AddOption(typeOpt);
         AddOption(urlAliasesOpt);
         AddOption(defaultParamsOpt);
         AddOption(elevatedOpt);
 
-        this.SetHandler((string k, string v, OKeyType t, string? urlAliasesJson, string? defaultParamsJson, bool elevated) =>
+        this.SetHandler(context =>
         {
+            var parsed = context.ParseResult;
+            var k = parsed.GetValueForArgument(keyArg);
+            var t = parsed.GetValueForOption(typeOpt);
+            var urlAliasesJson = parsed.GetValueForOption(urlAliasesOpt);
+            var defaultParamsJson = parsed.GetValueForOption(defaultParamsOpt);
+            var elevated = parsed.GetValueForOption(elevatedOpt);
+            var path = parsed.GetValueForOption(source.FromFile);
+            var clipboard = parsed.GetValueForOption(source.FromClipboard);
+
             var keys = storageService.GetKeys();
             if (keys.Any(x => x?.Key != null && x.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
             {
@@ -48,14 +59,14 @@ public class AddCommand : Command
                 return;
             }
 
-            string resolvedValue = v ?? string.Empty;
-            if (t == OKeyType.JsonData || t == OKeyType.Rest || t == OKeyType.EmailTemplate || t == OKeyType.CalendarEvent)
+            if (!source.TryRead(parsed.GetValueForArgument(source.Value), path, clipboard, t, out var resolvedValue))
             {
-                resolvedValue = CommandHelpers.ResolveJsonInput(v);
+                return;
             }
-            else if (t == OKeyType.Totp)
+
+            if (t == OKeyType.Totp)
             {
-                resolvedValue = TotpService.ExtractSecret(v ?? string.Empty);
+                resolvedValue = TotpService.ExtractSecret(resolvedValue);
                 try
                 {
                     TotpService.GenerateCode(resolvedValue);
@@ -97,8 +108,8 @@ public class AddCommand : Command
 
             keys.Add(newKey);
             storageService.SaveKeys(keys);
-            _console.MarkupLine($"[green]Key '{k}' added successfully![/]");
+            _console.MarkupLine($"[green]Key '{k}' added successfully![/]{ValueSource.CopiedNote(path, clipboard)}");
             AutoSyncCoordinator.TriggerIfEnabled(configService, gitSyncService);
-        }, keyArg, valArg, typeOpt, urlAliasesOpt, defaultParamsOpt, elevatedOpt);
+        });
     }
 }

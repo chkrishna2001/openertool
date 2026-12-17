@@ -768,6 +768,12 @@ public static class DocsHtmlGenerator
             <h2>Key Types Overview</h2>
             <p>Each key in Opener has a type. Let's look at the basic ones before proceeding to advanced JSON templates.</p>
 
+            <h3>Large or multi-line values</h3>
+            <p><code>o add</code> and <code>o update</code> can take the value from a file, a pipe or the clipboard, for any key type. The contents are copied into the vault, so editing the file later doesn't change the key. One trailing newline is removed. A value typed on the command line is always stored as typed.</p>
+            <pre><code>o add notes --from-file notes.txt
+o update notes --from-file -     # reads piped input
+o add cert --from-clipboard</code></pre>
+
             <div class="grid-2">
                 <div class="card">
                     <h3>Data (Clipboard)</h3>

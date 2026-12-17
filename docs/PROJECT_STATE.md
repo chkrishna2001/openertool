@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-16 by "Release 1.3.0"
+Last updated 2026-12-17 by "Value from file or clipboard (1.4.0)"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -14,6 +14,7 @@ Last updated 2026-12-16 by "Release 1.3.0"
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
+- `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 
@@ -26,16 +27,16 @@ Last updated 2026-12-16 by "Release 1.3.0"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- LocalPath values are now command lines (`CommandLineParser.Split`, `UrlTemplateResolver.ResolveCommand`): stored args, appended CLI args, and `{0}`/`<name>` with default params. Posix bundling is disabled so program switches like `-headless` pass through. Released as 1.3.0.
-- Verified: 150 unit tests pass on net8.0 and net10.0; sandboxed CLI run with a `.ps1` checked stored args, appended args, defaults, overrides, `-headless`, `-ev` and `--`. The Firefox command was checked with `-r` only, not launched.
-- Release 1.3.0: tag `v1.3.0` at 66bfbf0, publish run 49729470430 succeeded; GitHub release has 6 binaries + SHA256SUMS + nupkg. The tag docs run failed as a duplicate of the `main` one; docs now deploy from `publish.yml` after the NuGet push (unverified until the next release).
-- The direct push to `main` bypassed a "changes must be made through a pull request" rule.
+- Added `--from-file` / `--from-clipboard` to `add` and `update`; a typed value is now always literal (breaking for the four JSON types, which error on an existing path or `-`). Version set to 1.4.0.
+- Verified: 162 unit tests pass on net8.0 and net10.0; sandboxed CLI run checked file, pipe, the path error and typed update. Reading the real clipboard was not run (tests inject it).
+- 1.4.0 is merged to local `main` only: not pushed, tagged or released. 1.3.0 is the released version.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.
