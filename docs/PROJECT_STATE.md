@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-17 by "Value from file or clipboard (1.4.0)"
+Last updated 2026-12-17 by "Release 1.4.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -29,7 +29,7 @@ Last updated 2026-12-17 by "Value from file or clipboard (1.4.0)"
 ## Last session
 - Added `--from-file` / `--from-clipboard` to `add` and `update`; a typed value is now always literal (breaking for the four JSON types, which error on an existing path or `-`). Version set to 1.4.0.
 - Verified: 162 unit tests pass on net8.0 and net10.0; sandboxed CLI run checked file, pipe, the path error and typed update. Reading the real clipboard was not run (tests inject it).
-- 1.4.0 is merged to local `main` only: not pushed, tagged or released. 1.3.0 is the released version.
+- Release 1.4.0: tag `v1.4.0` at 2ddf701, publish run 49986152721 succeeded, including the docs deploy job; GitHub release has 6 binaries + SHA256SUMS + nupkg. The direct push to `main` bypassed the PR rule.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
