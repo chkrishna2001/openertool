@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-24 by "Investigate CLI args in Rest headers/body"
+Last updated 2026-12-24 by "Release 1.4.1"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -28,14 +28,15 @@ Last updated 2026-12-24 by "Investigate CLI args in Rest headers/body"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Investigation only, no code change: confirmed with the built CLI against a local echo server that CLI args reach the Rest url only; headers/body take just {{key:name}} and extracted {{var}}.
+- Release 1.4.1: tag `v1.4.1` at 55af0ce, publish run 51585553609 succeeded (all six binaries, Linux ones on 22.04, NuGet push, docs deploy). 162 unit tests passed locally on net8.0 and net10.0.
+- Earlier the same day, investigation only: CLI args reach the Rest url only; headers/body take just {{key:name}} and extracted {{var}}.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
-- Binaries build only on `v*` tags: the ubuntu-22.04 runner change (d69824f) reaches users with the next release, and its arm64 build is still untested.
+- A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
