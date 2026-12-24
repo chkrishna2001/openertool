@@ -76,6 +76,7 @@ class Program
 
         await new CommandLineBuilder(rootCommand)
             .UseDefaults()
+            .UseLiteralAtArguments()
             // Without this, a switch meant for the launched program is split into our own
             // flags: -headless reads as -h ..., -ev as -e -v.
             .EnablePosixBundling(false)

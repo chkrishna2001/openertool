@@ -5,7 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -24,6 +26,12 @@ public class RestData
     public string Method { get; set; } = "GET";
     public string Body { get; set; } = string.Empty;
     public Dictionary<string, string>? Headers { get; set; }
+
+    /// <summary>
+    /// Opt-in: also fill {0} / &lt;name&gt; CLI args into Headers values and Body (the Url
+    /// always takes them). Off by default because XML bodies are full of &lt;tag&gt;.
+    /// </summary>
+    public bool Params { get; set; }
 
     /// <summary>
     /// Values to capture from this step's JSON response, as varName -&gt; simple path
@@ -45,6 +53,9 @@ public class RestData
 public class RestChainData
 {
     public List<RestData>? Steps { get; set; }
+
+    /// <summary>Turns <see cref="RestData.Params"/> on for every step.</summary>
+    public bool Params { get; set; }
 }
 
 [JsonSerializable(typeof(RestData))]
@@ -461,17 +472,29 @@ public class ActionService : IActionService
             var vars = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string lastContent = string.Empty;
 
+            // One assignment for the whole request: url, headers and body of every step.
+            var argWarnings = new List<string>();
+            var argValues = UrlTemplateResolver.ResolveSharedValues(
+                steps.SelectMany(PlaceholderFields),
+                args,
+                conf?.GlobalUrlAliases,
+                conf?.GlobalDefaultParams,
+                key.UrlAliases,
+                key.DefaultParams,
+                argWarnings);
+            WriteWarnings(argWarnings);
+
             for (int i = 0; i < steps.Count; i++)
             {
                 var step = steps[i];
                 var stepLabel = steps.Count > 1 ? $"({i + 1}/{steps.Count}) " : string.Empty;
 
-                var resolved = ResolveRestText(step.Url, args, conf, key, vars, vaultKeys, placeholders: true);
+                var resolved = ResolveRestText(step.Url, args, conf, key, vars, vaultKeys, placeholders: true, argValues);
                 WriteWarnings(resolved.Warnings);
 
                 var url = resolved.Value;
                 var method = string.IsNullOrWhiteSpace(step.Method) ? "GET" : step.Method;
-                AnsiConsole.MarkupLine($"{stepLabel}[blue]{method}[/] {url}");
+                AnsiConsole.MarkupLine($"{stepLabel}[blue]{method}[/] {Markup.Escape(url)}");
 
                 var request = new HttpRequestMessage(new HttpMethod(method), url);
 
@@ -480,7 +503,7 @@ public class ActionService : IActionService
                 {
                     foreach (var (headerName, headerValue) in step.Headers)
                     {
-                        var resolvedHeader = ResolveRestText(headerValue, args, conf, key, vars, vaultKeys, placeholders: false);
+                        var resolvedHeader = ResolveRestText(headerValue, args, conf, key, vars, vaultKeys, step.Params, argValues, isBody: step.Params);
                         WriteWarnings(resolvedHeader.Warnings);
                         var resolvedHeaderValue = resolvedHeader.Value;
                         if (headerName.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
@@ -496,9 +519,10 @@ public class ActionService : IActionService
 
                 if (!string.IsNullOrEmpty(step.Body))
                 {
-                    var resolvedBody = ResolveRestText(step.Body, args, conf, key, vars, vaultKeys, placeholders: false);
+                    var mediaType = contentType ?? "application/json";
+                    var resolvedBody = ResolveRestText(step.Body, args, conf, key, vars, vaultKeys, step.Params, argValues, BodyEscaper(mediaType), isBody: step.Params);
                     WriteWarnings(resolvedBody.Warnings);
-                    request.Content = new StringContent(resolvedBody.Value, Encoding.UTF8, contentType ?? "application/json");
+                    request.Content = new StringContent(resolvedBody.Value, Encoding.UTF8, mediaType);
                 }
 
                 var result = await _httpRequestSender.SendAsync(request);
@@ -554,6 +578,11 @@ public class ActionService : IActionService
         if (isChain)
         {
             var chain = JsonSerializer.Deserialize(json, RestDataContext.Default.RestChainData);
+            if (chain?.Params == true)
+            {
+                chain.Steps?.ForEach(s => s.Params = true);
+            }
+
             return chain?.Steps;
         }
 
@@ -561,13 +590,55 @@ public class ActionService : IActionService
         return single == null ? null : new List<RestData> { single };
     }
 
+    /// <summary>The texts of a step that take CLI args, in the order args are assigned.</summary>
+    private static IEnumerable<string?> PlaceholderFields(RestData step)
+    {
+        yield return step.Url;
+        if (!step.Params)
+        {
+            yield break;
+        }
+
+        foreach (var header in step.Headers?.Values ?? Enumerable.Empty<string>())
+        {
+            yield return header;
+        }
+
+        yield return step.Body;
+    }
+
+    /// <summary>
+    /// Escaping for CLI values placed in a body, so a quote or "&amp;" in a value cannot change
+    /// the body's structure. {{key:name}} and {{var}} values are not escaped.
+    /// </summary>
+    internal static Func<string, string> BodyEscaper(string contentType)
+    {
+        var media = contentType.Split(';')[0].Trim().ToLowerInvariant();
+        if (media.EndsWith("/json") || media.EndsWith("+json"))
+        {
+            return v => JsonEncodedText.Encode(v, JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString();
+        }
+
+        if (media.EndsWith("/xml") || media.EndsWith("+xml"))
+        {
+            return v => SecurityElement.Escape(v) ?? string.Empty;
+        }
+
+        if (media == "application/x-www-form-urlencoded")
+        {
+            return Uri.EscapeDataString;
+        }
+
+        return v => v;
+    }
+
     /// <summary>
     /// Rest url/headers/body: one pass over the text as written in the key, so every inserted
     /// value is final. {{key:name}} inserts another stored key's raw Value, {{varName}} a value
-    /// extracted from an earlier step's response, and (url only) {0} / &lt;name&gt; take CLI args
-    /// with aliases/defaults. Extracted values come from the server, so they must never be
+    /// extracted from an earlier step's response, and {0} / &lt;name&gt; take CLI args with
+    /// aliases/defaults (url always; headers/body only when the step sets "params"). Extracted values come from the server, so they must never be
     /// rescanned: a response containing "{{key:x}}" would otherwise pull vault secret x into the
-    /// next request. Headers/body get no {0} / &lt;name&gt; (XML bodies are full of &lt;tag&gt;).
+    /// next request.
     /// </summary>
     internal static UrlTemplateResolutionResult ResolveRestText(
         string? text,
@@ -576,7 +647,10 @@ public class ActionService : IActionService
         OKey key,
         Dictionary<string, string> vars,
         List<OKey>? vaultKeys,
-        bool placeholders)
+        bool placeholders,
+        UrlTemplateResolver.PlaceholderValues? argValues = null,
+        Func<string, string>? escape = null,
+        bool isBody = false)
     {
         var warnings = new List<string>();
         var resolved = UrlTemplateResolver.ResolveSinglePass(
@@ -595,7 +669,10 @@ public class ActionService : IActionService
                 }
 
                 return vars.TryGetValue(inner, out var value) ? value : null;
-            });
+            },
+            argValues,
+            escape,
+            isBody);
 
         resolved.Warnings.AddRange(warnings);
         return resolved;

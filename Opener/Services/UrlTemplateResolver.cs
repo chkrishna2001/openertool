@@ -49,6 +49,30 @@ public static class UrlTemplateResolver
         @"\{\{(?<inner>[^{}]+)\}\}|(?<!\{)\{(?<index>\d+)\}(?!\})|<(?<name>[a-zA-Z][a-zA-Z0-9_-]*)>",
         RegexOptions.Compiled);
 
+    // Same, but {N} may be followed by "}" so compact JSON such as {"count":{0}} works.
+    // {{0}} still matches the double-brace alternative first.
+    private static readonly Regex BodyTokenRegex = new(
+        @"\{\{(?<inner>[^{}]+)\}\}|(?<!\{)\{(?<index>\d+)\}|<(?<name>[a-zA-Z][a-zA-Z0-9_-]*)>",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Assigns args to the placeholders of several texts at once, in the order given, so that
+    /// different names in different texts take different positional args. Pass the result to
+    /// <see cref="ResolveSinglePass"/> for each text.
+    /// </summary>
+    internal static PlaceholderValues ResolveSharedValues(
+        IEnumerable<string?> templates,
+        string[]? args,
+        Dictionary<string, Dictionary<string, string>>? globalAliases,
+        Dictionary<string, string>? globalDefaults,
+        Dictionary<string, Dictionary<string, string>>? keyAliases,
+        Dictionary<string, string>? keyDefaults,
+        List<string> warnings)
+    {
+        var matches = templates.SelectMany(t => BodyTokenRegex.Matches(t ?? string.Empty)).ToList();
+        return ResolvePlaceholderValues(matches, args, globalAliases, globalDefaults, keyAliases, keyDefaults, warnings);
+    }
+
     /// <summary>
     /// Resolves every token of <paramref name="template"/> in one pass over the original text:
     /// {{inner}} via <paramref name="resolveDoubleBrace"/> (null keeps it literal), and, when
@@ -56,7 +80,7 @@ public static class UrlTemplateResolver
     /// same arg/alias/default rules as <see cref="Resolve"/>. Inserted values are final: they are
     /// never rescanned, so a value containing {0}, &lt;x&gt; or {{key:x}} reaches the output as-is.
     /// </summary>
-    public static UrlTemplateResolutionResult ResolveSinglePass(
+    internal static UrlTemplateResolutionResult ResolveSinglePass(
         string? template,
         string[]? args,
         Dictionary<string, Dictionary<string, string>>? globalAliases,
@@ -64,7 +88,10 @@ public static class UrlTemplateResolver
         Dictionary<string, Dictionary<string, string>>? keyAliases,
         Dictionary<string, string>? keyDefaults,
         bool placeholders,
-        Func<string, string?>? resolveDoubleBrace)
+        Func<string, string?>? resolveDoubleBrace,
+        PlaceholderValues? shared = null,
+        Func<string, string>? escape = null,
+        bool isBody = false)
     {
         var result = new UrlTemplateResolutionResult { Value = template ?? string.Empty };
         if (string.IsNullOrEmpty(result.Value))
@@ -72,25 +99,27 @@ public static class UrlTemplateResolver
             return result;
         }
 
-        var matches = SinglePassTokenRegex.Matches(result.Value).ToList();
+        var regex = isBody ? BodyTokenRegex : SinglePassTokenRegex;
+        var matches = regex.Matches(result.Value).ToList();
         if (matches.Count == 0)
         {
             return result;
         }
 
         var values = placeholders
-            ? ResolvePlaceholderValues(matches, args, globalAliases, globalDefaults, keyAliases, keyDefaults, result.Warnings)
+            ? shared ?? ResolvePlaceholderValues(matches, args, globalAliases, globalDefaults, keyAliases, keyDefaults, result.Warnings)
             : null;
 
         // Evaluator, not a replacement string: values are inserted verbatim ($1 etc. are not group references).
-        result.Value = SinglePassTokenRegex.Replace(result.Value, m =>
+        result.Value = regex.Replace(result.Value, m =>
         {
             if (m.Groups["inner"].Success)
             {
                 return resolveDoubleBrace?.Invoke(m.Groups["inner"].Value) ?? m.Value;
             }
 
-            return values?.Lookup(m) ?? m.Value;
+            var value = values?.Lookup(m);
+            return value == null ? m.Value : escape?.Invoke(value) ?? value;
         });
 
         return result;
@@ -162,7 +191,7 @@ public static class UrlTemplateResolver
         return new ActionService.LocalCommand(resolved, passThrough.ToArray(), true, warnings);
     }
 
-    private sealed record PlaceholderValues(Dictionary<int, string> Indexed, Dictionary<string, string> Named)
+    internal sealed record PlaceholderValues(Dictionary<int, string> Indexed, Dictionary<string, string> Named)
     {
         public string? Lookup(Match m)
         {
@@ -186,7 +215,12 @@ public static class UrlTemplateResolver
     {
         var indexedValues = new Dictionary<int, string>();
         var namedValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var (namedArgs, positionalArgs) = SplitArgs(args);
+        // "a=b" is a named value only if there is an <a> to take it; otherwise (base64
+        // padding, query strings) it is an ordinary positional arg.
+        var names = new HashSet<string>(
+            matches.Where(m => m.Groups["name"].Success).Select(m => m.Groups["name"].Value),
+            StringComparer.OrdinalIgnoreCase);
+        var (namedArgs, positionalArgs) = SplitArgs(args, names);
 
         // Indexed {N} first: {N} takes positional arg N; the highest index decides how many are consumed.
         var maxIndex = -1;
@@ -254,14 +288,14 @@ public static class UrlTemplateResolver
         return new PlaceholderValues(indexedValues, namedValues);
     }
 
-    private static (Dictionary<string, string> Named, List<string> Positional) SplitArgs(string[]? args)
+    private static (Dictionary<string, string> Named, List<string> Positional) SplitArgs(string[]? args, HashSet<string>? names = null)
     {
         var namedArgs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var positionalArgs = new List<string>();
 
         foreach (var token in args ?? Array.Empty<string>())
         {
-            if (TryParseKeyValue(token, out var key, out var value))
+            if (TryParseKeyValue(token, out var key, out var value) && (names == null || names.Contains(key)))
             {
                 namedArgs[key] = value;
                 continue;

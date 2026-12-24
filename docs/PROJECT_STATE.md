@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-24 by "Release 1.4.1"
+Last updated 2026-12-24 by "Rest params in headers/body"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -23,13 +23,11 @@ Last updated 2026-12-24 by "Release 1.4.1"
 
 ## Remaining
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
-- Rest: CLI args ({0}, <name>) in headers/body. Proposed, awaiting the user's decision: opt-in flag per step (default off, XML bodies keep their tags); compute placeholder values once across all steps/fields; JSON/XML-escape values in bodies.
-- Rest arg bugs (reproduced 2026-12-24): any arg containing `=` is read as name=value and dropped (`abc==`); in a chain, distinct `<name>`s in different steps each take the first positional; an arg starting with `@` fails as a System.CommandLine response file.
+- WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Release 1.4.1: tag `v1.4.1` at 55af0ce, publish run 51585553609 succeeded (all six binaries, Linux ones on 22.04, NuGet push, docs deploy). 162 unit tests passed locally on net8.0 and net10.0.
-- Earlier the same day, investigation only: CLI args reach the Rest url only; headers/body take just {{key:name}} and extracted {{var}}.
+- Added opt-in `params` for Rest headers/body, shared arg assignment, body escaping, and fixed the Rest `=` and `@` arg bugs. 176 tests pass on net8.0 and net10.0; checked with the built CLI against a local echo server. CHANGELOG has it under Unreleased; not pushed or released.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
@@ -41,7 +39,7 @@ Last updated 2026-12-24 by "Release 1.4.1"
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.
-- Rest `headers`/`body` deliberately get no `{0}`/`<name>` (XML bodies are full of `<tag>`); only `{{key:}}`/`{{var}}`. In a Rest url only an exact `{N}` is a placeholder (no `string.Format`).
+- Rest `headers`/`body` get `{0}`/`<name>` only with `params: true` (XML bodies are full of `<tag>`); CLI values are escaped in bodies, `{{key:}}`/`{{var}}` values are not. In a Rest url only an exact `{N}` is a placeholder (no `string.Format`).
 - Auto-sync only pushes (background, 5 s grace in `Program.cs`); it never pulls, so another machine's changes need `o sync pull`. Status is derived from real hashes, not from the recorded history, so a push cut off by that timeout shows as "Push needed".
 - `BackupCommand_WithoutPassword_CopiesDataFile` failed once on net10.0 in a parallel run and passed on rerun (likely the two TFMs racing on a shared path); not investigated.
 - LocalPath: a value that exists on disk is one path; else the longest existing file prefix is the path; else only a bare command name is split from its args. Positional args fill placeholders only before the first `-` argument.

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `Rest` keys take `{0}` and `<name>` arguments in headers and body when the request sets `"params": true`. Body values are escaped for JSON, XML or form-urlencoded content.
+
+### Changed
+- **Breaking:** an argument starting with `@` is passed through as typed; it is no longer read as a response file.
+- `Rest` arguments are assigned once per request, so different `<name>`s in different steps of a chain take different positional arguments.
+
+### Fixed
+- `Rest`: an argument containing `=` (base64 padding, `q=1`) is no longer dropped when the key has no placeholder of that name.
+- `Rest`: a resolved URL containing `[` no longer fails with a markup error.
+
 ## [1.4.1] - 2026-12-24
 
 ### Fixed

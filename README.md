@@ -237,9 +237,24 @@ o add authed-api '{
 o authed-api 123
 ```
 
-**What gets substituted where:** `{0}` and `<name>` arguments work in `url` only (`headers`
-and `body` leave them as written, so XML bodies and literal braces are safe). `{{key:name}}`
-and `{{varName}}` work in all three. Every value is inserted exactly as-is and never
+**Arguments in headers and body:** `url` always takes `{0}` and `<name>` arguments. Add
+`"params": true` to a request (or next to `steps`, for all of them) to fill them in `headers`
+and `body` too:
+
+```bash
+o add create-user '{ "url": "https://api.example.com/{0}/users", "method": "POST", "headers": { "X-Request-Id": "{1}" }, "body": "{\"name\":\"<name>\"}", "params": true }' -t Rest
+o create-user acme req-7 name=Sam
+```
+
+Arguments are assigned once for the whole request (url, headers, body, every step): `{N}`
+takes positional argument N, then each `<name>` takes `name=value`, the next unused positional
+argument, or a default param. In the body, values are escaped to match the `Content-Type`
+(JSON, the default; XML; or form-urlencoded). URL and header values are inserted as typed.
+It is off by default so XML tags and literal braces stay as written; with it on, a tag such as
+`<user>` counts as a placeholder.
+
+**What gets substituted where:** `{{key:name}}` and `{{varName}}` work in `url`, `headers`,
+and `body`, with or without `params`. Every value is inserted exactly as-is and never
 re-scanned: a token containing `{0}` or `<x>` reaches the server unchanged, and a response
 that returns `{{key:...}}` text cannot pull another vault key into the next request. Only an
 exact `{0}` is a placeholder; `{{0}}` and `{0:x}` stay literal.

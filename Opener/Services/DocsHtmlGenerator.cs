@@ -882,7 +882,15 @@ o ff -private     # port 9339, plus -private</code></pre>
     }
   ]
 }</code></pre>
-            <p><code>{0}</code> and <code>&lt;name&gt;</code> arguments work in <code>url</code> only; <code>headers</code> and <code>body</code> leave them as written. <code>{{key:name}}</code> and <code>{{varName}}</code> work in all three. Every value is inserted exactly as-is and never re-scanned, so a token containing <code>{0}</code> or <code>&lt;x&gt;</code> reaches the server unchanged, and a response that returns <code>{{key:...}}</code> text cannot pull another vault key into the next request.</p>
+            <p><code>url</code> always takes <code>{0}</code> and <code>&lt;name&gt;</code> arguments. Add <code>"params": true</code> to a request (or next to <code>steps</code>, for all of them) to fill them in <code>headers</code> and <code>body</code> too. Arguments are assigned once for the whole request, and body values are escaped to match the <code>Content-Type</code> (JSON by default, XML or form-urlencoded). It is off by default so XML tags stay as written.</p>
+            <pre><code>{
+  "url": "https://api.example.com/{0}/users",
+  "method": "POST",
+  "headers": { "X-Request-Id": "{1}" },
+  "body": "{\"name\":\"&lt;name&gt;\"}",
+  "params": true
+}</code></pre>
+            <p><code>{{key:name}}</code> and <code>{{varName}}</code> work in all three. Every value is inserted exactly as-is and never re-scanned, so a token containing <code>{0}</code> or <code>&lt;x&gt;</code> reaches the server unchanged, and a response that returns <code>{{key:...}}</code> text cannot pull another vault key into the next request.</p>
         </section>
 
         <!-- EMAIL TEMPLATES -->
