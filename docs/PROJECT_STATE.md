@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-24 by "Build Linux binaries on ubuntu-22.04"
+Last updated 2026-12-24 by "Investigate CLI args in Rest headers/body"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -23,16 +23,19 @@ Last updated 2026-12-24 by "Build Linux binaries on ubuntu-22.04"
 
 ## Remaining
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
+- Rest: CLI args ({0}, <name>) in headers/body. Proposed, awaiting the user's decision: opt-in flag per step (default off, XML bodies keep their tags); compute placeholder values once across all steps/fields; JSON/XML-escape values in bodies.
+- Rest arg bugs (reproduced 2026-12-24): any arg containing `=` is read as name=value and dropped (`abc==`); in a chain, distinct `<name>`s in different steps each take the first positional; an arg starting with `@` fails as a System.CommandLine response file.
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Moved the linux-x64 (`publish.yml`, `aot-validation.yml`) and linux-arm64 (`publish.yml`) AOT builds to `ubuntu-22.04` / `ubuntu-22.04-arm`. Pushed (d69824f); the x64 build passed on 22.04 and the tests passed on all three OSes. The arm64 build runs only on a tag, so it is untested. Released 1.4.0 binaries are unchanged: binaries build only on `v*` tags, so the fix reaches users with the next release.
-- Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
+- Investigation only, no code change: confirmed with the built CLI against a local echo server that CLI args reach the Rest url only; headers/body take just {{key:name}} and extracted {{var}}.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
+- Binaries build only on `v*` tags: the ubuntu-22.04 runner change (d69824f) reaches users with the next release, and its arm64 build is still untested.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
