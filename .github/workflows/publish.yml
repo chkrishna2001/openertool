@@ -92,7 +92,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             rid: linux-x64
             archive_name: opener-linux-x64.tar.gz
           # Native arm64 runner (free for public repos). Cross-compiling from an amd64

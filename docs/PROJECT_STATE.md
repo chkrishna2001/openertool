@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-24 by "Terminal Trove submission form"
+Last updated 2026-12-24 by "Pin linux-x64 build to ubuntu-24.04"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -23,13 +23,10 @@ Last updated 2026-12-24 by "Terminal Trove submission form"
 
 ## Remaining
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
-- linux-x64 AOT builds on `ubuntu-latest` (now 26.04), so the binary needs that release's glibc; pin it to `ubuntu-24.04` like arm64 so it runs on older distros.
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Added `--from-file` / `--from-clipboard` to `add` and `update`; a typed value is now always literal (breaking for the four JSON types, which error on an existing path or `-`). Version set to 1.4.0.
-- Verified: 162 unit tests pass on net8.0 and net10.0; sandboxed CLI run checked file, pipe, the path error and typed update. Reading the real clipboard was not run (tests inject it).
-- Release 1.4.0: tag `v1.4.0` at 2ddf701, publish run 49986152721 succeeded, including the docs deploy job; GitHub release has 6 binaries + SHA256SUMS + nupkg. The direct push to `main` bypassed the PR rule.
+- Pinned the linux-x64 AOT build in `publish.yml` and `aot-validation.yml` to `ubuntu-24.04`. Not run in CI (not pushed). Released 1.4.0 binaries are unchanged: binaries build only on `v*` tags, so the fix reaches users with the next release.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
@@ -48,6 +45,7 @@ Last updated 2026-12-24 by "Terminal Trove submission form"
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-24.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
+- Both Linux AOT binaries build on 24.04 runners, so they need glibc 2.39+ (Ubuntu 22.04, Debian 12 and RHEL 9 are older). Keep the runners pinned; `ubuntu-latest` raises the floor silently.
 - NuGet push uses Trusted Publishing (`NuGet/login@v1`, user `chkrishna2001`, job needs `id-token: write`); the nuget.org policy must name repo `chkrishna2001/openertool` and workflow `publish.yml`. Renaming the workflow file breaks publishing until the policy is updated. The old `NUGET_API_KEY` secret expired 2026-11 and is no longer used.
 - Re-running a failed job uses the workflow file from the tagged commit; a workflow fix needs the tag moved (or a new version).
 - Docs deploy sometimes fails with "No artifacts named github-pages" right after a successful upload; start a fresh run (`gh workflow run deploy-docs.yml --ref vx.y.z`, the released tag), since re-running the same run then finds two artifacts.
