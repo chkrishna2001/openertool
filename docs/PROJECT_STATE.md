@@ -26,7 +26,7 @@ Last updated 2026-12-24 by "Build Linux binaries on ubuntu-22.04"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Moved the linux-x64 (`publish.yml`, `aot-validation.yml`) and linux-arm64 (`publish.yml`) AOT builds to `ubuntu-22.04` / `ubuntu-22.04-arm`. Not run in CI (not pushed). Released 1.4.0 binaries are unchanged: binaries build only on `v*` tags, so the fix reaches users with the next release.
+- Moved the linux-x64 (`publish.yml`, `aot-validation.yml`) and linux-arm64 (`publish.yml`) AOT builds to `ubuntu-22.04` / `ubuntu-22.04-arm`. Pushed (d69824f); the x64 build passed on 22.04 and the tests passed on all three OSes. The arm64 build runs only on a tag, so it is untested. Released 1.4.0 binaries are unchanged: binaries build only on `v*` tags, so the fix reaches users with the next release.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 
 ## Next task
