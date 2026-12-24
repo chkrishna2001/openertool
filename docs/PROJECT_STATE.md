@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-24 by "Rest params in headers/body"
+Last updated 2026-12-24 by "llms.txt + release 1.6.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -9,6 +9,7 @@ Last updated 2026-12-24 by "Rest params in headers/body"
 - Release: `.github/workflows/publish.yml` (tests, AOT binaries, NuGet); `aot-validation.yml`; `deploy-docs.yml`. Installers in `scripts/`.
 
 ## Done
+- `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by `deploy-docs.yml`.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
 - Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
@@ -22,12 +23,13 @@ Last updated 2026-12-24 by "Rest params in headers/body"
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 
 ## Remaining
+- Failures exit 0 and print errors to stdout, so `$(o key -r)` captures the error text; `o delete` without `-y` throws with no terminal. Fix, then update the traps in `llms.txt`.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Added opt-in `params` for Rest headers/body, shared arg assignment, body escaping, and fixed the Rest `=` and `@` arg bugs. 176 tests pass on net8.0 and net10.0; checked with the built CLI against a local echo server. CHANGELOG has it under Unreleased; not pushed or released.
+- Wrote `llms.txt`, added `o llms` and released it as 1.6.0. 177 tests pass on net8.0 and net10.0; `o -h` and `o llms` checked with the built CLI.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
@@ -46,6 +48,7 @@ Last updated 2026-12-24 by "Rest params in headers/body"
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
+- `llms.txt` states exact behaviour: update it (and its version line, which a test checks) with every release.
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-22.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
 - Both Linux AOT binaries build on 22.04 runners, so they need glibc 2.35+ (RHEL 9, at 2.34, is older). Keep the runners pinned; `ubuntu-latest` raises the floor silently.
 - NuGet push uses Trusted Publishing (`NuGet/login@v1`, user `chkrishna2001`, job needs `id-token: write`); the nuget.org policy must name repo `chkrishna2001/openertool` and workflow `publish.yml`. Renaming the workflow file breaks publishing until the policy is updated. The old `NUGET_API_KEY` secret expired 2026-11 and is no longer used.

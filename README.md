@@ -6,6 +6,8 @@
 
 Think of it as a secure key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
 
+**Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
+
 ## 🌍 Cross-Platform Support
 
 Opener is designed to work seamlessly across **Windows**, **Linux**, and **macOS**.

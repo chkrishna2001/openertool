@@ -21,6 +21,8 @@ public class OpenerRootCommand : RootCommand
         IAnsiConsole? console = null,
         Func<string?>? readClipboard = null)
         : base("Opener Tool - quickly open links, paths, stored data, and REST shortcuts.\n\n" +
+               "AI agents and scripts: run 'o llms' first. It is the deep reference (safe use, traps,\n" +
+               "what each key type does when run).\n\n" +
                "Examples:\n" +
                "  o list\n" +
                "  o list -s github\n" +
@@ -59,6 +61,7 @@ public class OpenerRootCommand : RootCommand
         AddCommand(new ListCommand(storageService, console));
         AddCommand(new ViewCommand(storageService, console));
         AddCommand(new DocsCommand(configService, console));
+        AddCommand(new LlmsCommand(console));
         AddCommand(new BackupCommand(configService, storageService, console));
         AddCommand(new ExportCommand(storageService, console));
         AddCommand(new ImportCommand(storageService, console, configService, gitSyncService));

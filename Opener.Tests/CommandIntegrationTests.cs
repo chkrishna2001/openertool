@@ -581,4 +581,15 @@ public class CommandIntegrationTests
         Assert.Contains("jira-dev", _testConsole.Output);
         _actionMock.Verify(a => a.ExecuteAsync(It.IsAny<OKey>(), It.IsAny<string[]>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
     }
+
+    [Fact]
+    public async Task LlmsCommand_PrintsEmbeddedReference_WithoutTouchingTheVault()
+    {
+        var exitCode = await CreateParser().InvokeAsync("llms");
+
+        Assert.Equal(0, exitCode);
+        Assert.StartsWith("# Opener (`o`)", _testConsole.Output);
+        Assert.Contains($"Written for Opener {typeof(LlmsCommand).Assembly.GetName().Version!.ToString(3)}", _testConsole.Output);
+        _storageMock.Verify(s => s.GetKeys(), Times.Never);
+    }
 }

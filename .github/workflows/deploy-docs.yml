@@ -34,6 +34,7 @@ jobs:
           dotnet run --project Opener/Opener.csproj --framework net10.0 -- docs -o ./public/index.html
           cp scripts/install.sh public/install.sh
           cp scripts/install.ps1 public/install.ps1
+          cp llms.txt public/llms.txt
 
       # Deploy to Local Repository GitHub Pages
       - name: Setup Pages

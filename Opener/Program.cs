@@ -12,6 +12,13 @@ class Program
 {
     static async Task Main(string[] args)
     {
+        // The reference needs no vault, so it must not depend on one (portable mode prompts).
+        if (args is [LlmsCommand.CommandName])
+        {
+            Console.Out.Write(LlmsCommand.Read());
+            return;
+        }
+
         // 1. Setup Services
         var configService = new ConfigService();
         
