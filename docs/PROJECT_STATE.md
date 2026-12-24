@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-17 by "Release 1.4.0"
+Last updated 2026-12-24 by "Terminal Trove submission form"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -19,7 +19,7 @@ Last updated 2026-12-17 by "Release 1.4.0"
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 
 ## In progress
-- Nothing.
+- Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted. Missing: preview PNG URL (required, GIF recommended; repo has no media yet) and the criteria checkbox.
 
 ## Remaining
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
