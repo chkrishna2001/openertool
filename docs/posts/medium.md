@@ -8,6 +8,8 @@ Suggested topics: Programming, Software Development, Productivity, Command Line,
 
 ## Every developer has a private map of where things live. I turned mine into one command.
 
+![Four o commands: a link, a snippet, an API call and a 2FA code](../../assets/hero.png)
+
 Someone asks about a ticket. You know it exists. You know the number. What you need is the URL, so you open a new tab, start typing, and hope the browser remembers. It offers you the sprint board, an old search, and a page from the wrong project.
 
 Then you need the deploy command. It is in a notes file, or in your shell history, or in a chat message from a colleague. Then a token, which is in the password manager. Then the health check, which is saved in an HTTP client you have to wait for. Then the 2FA code, on your phone, in the other room.
