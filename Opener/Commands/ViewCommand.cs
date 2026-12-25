@@ -22,7 +22,7 @@ public class ViewCommand : Command
             var key = keys.FirstOrDefault(x => x?.Key != null && x.Key.Equals(keyName, StringComparison.OrdinalIgnoreCase));
             if (key == null)
             {
-                _console.MarkupLine($"[red]Key '{keyName}' not found.[/]");
+                CliOutput.Fail(_console, $"[red]Key '{Markup.Escape(keyName ?? string.Empty)}' not found.[/]");
                 return;
             }
 

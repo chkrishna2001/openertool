@@ -10,13 +10,15 @@ namespace Opener;
 
 class Program
 {
-    static async Task Main(string[] args)
+    static async Task<int> Main(string[] args)
     {
+        CliOutput.UseStandardError();
+
         // The reference needs no vault, so it must not depend on one (portable mode prompts).
         if (args is [LlmsCommand.CommandName])
         {
             Console.Out.Write(LlmsCommand.Read());
-            return;
+            return 0;
         }
 
         // 1. Setup Services
@@ -38,15 +40,15 @@ class Program
             {
                 // We handle this gracefully: prompt user, save to session (CredentialManager is persistent though)
                 // If the user cleared it, they must re-enter.
-                AnsiConsole.MarkupLine("[yellow]Portable mode enabled. Password required.[/]");
+                CliOutput.Warn(AnsiConsole.Console, "[yellow]Portable mode enabled. Password required.[/]");
                 var pass = AnsiConsole.Prompt(new TextPrompt<string>("Enter Password:").Secret());
                 credentialService.SetPassword(pass);
                 encryptionService = EncryptionServiceFactory.Create(configService, credentialService);
             }
             else
             {
-                AnsiConsole.MarkupLine("[red]Encryption initialization failed.[/]");
-                return;
+                CliOutput.Fail(AnsiConsole.Console, "[red]Encryption initialization failed.[/]");
+                return 1;
             }
         }
 
@@ -67,8 +69,8 @@ class Program
         {
             // Log the initialization warning but don't crash
             // This allows users to run 'config set-location' to fix a broken storage path
-            AnsiConsole.MarkupLine($"[yellow]Warning:[/] Storage initialization failed: {ex.Message}");
-            AnsiConsole.MarkupLine("[yellow]Use 'opener config set-location <path>' to change storage location if needed.[/]");
+            CliOutput.Warn(AnsiConsole.Console, $"[yellow]Warning:[/] Storage initialization failed: {Markup.Escape(ex.Message)}");
+            CliOutput.Warn(AnsiConsole.Console, "[yellow]Use 'opener config set-location <path>' to change storage location if needed.[/]");
         }
 
         // 2. Build Root Command and Run
@@ -81,7 +83,7 @@ class Program
             gitSyncService
         );
 
-        await new CommandLineBuilder(rootCommand)
+        var exitCode = await new CommandLineBuilder(rootCommand)
             .UseDefaults()
             .UseLiteralAtArguments()
             // Without this, a switch meant for the launched program is split into our own
@@ -93,5 +95,7 @@ class Program
         // Give any auto-sync triggered by this command a bounded chance to finish
         // before this short-lived process exits.
         await AutoSyncCoordinator.WaitForPendingAsync(TimeSpan.FromSeconds(5));
+
+        return exitCode != 0 ? exitCode : CliOutput.Failed ? 1 : 0;
     }
 }

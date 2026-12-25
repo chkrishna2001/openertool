@@ -47,7 +47,7 @@ public class UpdateCommand : Command
             var existing = keys.FirstOrDefault(x => x?.Key != null && x.Key.Equals(k, StringComparison.OrdinalIgnoreCase));
             if (existing == null) 
             { 
-                _console.MarkupLine($"[red]Key '{k}' not found.[/]"); 
+                CliOutput.Fail(_console, $"[red]Key '{Markup.Escape(k ?? string.Empty)}' not found.[/]"); 
                 return; 
             }
             if (!source.TryRead(parsed.GetValueForArgument(source.Value), path, clipboard, existing.KeyType, out var newValue))
@@ -64,7 +64,7 @@ public class UpdateCommand : Command
                 }
                 catch (Exception ex)
                 {
-                    _console.MarkupLine($"[red]Invalid TOTP secret:[/] {ex.Message}");
+                    CliOutput.Fail(_console, $"[red]Invalid TOTP secret:[/] {Markup.Escape(ex.Message)}");
                     return;
                 }
             }
@@ -80,7 +80,7 @@ public class UpdateCommand : Command
                 }
                 catch 
                 { 
-                    _console.MarkupLine("[yellow]Warning:[/] Invalid JSON for --url-aliases, ignoring."); 
+                    CliOutput.Warn(_console, "[yellow]Warning:[/] Invalid JSON for --url-aliases, ignoring."); 
                 }
             }
 
@@ -93,7 +93,7 @@ public class UpdateCommand : Command
                 }
                 catch 
                 { 
-                    _console.MarkupLine("[yellow]Warning:[/] Invalid JSON for --default-params, ignoring."); 
+                    CliOutput.Warn(_console, "[yellow]Warning:[/] Invalid JSON for --default-params, ignoring."); 
                 }
             }
 

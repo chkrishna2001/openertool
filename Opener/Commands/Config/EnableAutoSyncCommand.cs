@@ -18,7 +18,7 @@ public class EnableAutoSyncCommand : Command
             var conf = configService.GetConfig();
             if (string.IsNullOrWhiteSpace(conf.GitSyncRemote))
             {
-                _console.MarkupLine("[yellow]Warning:[/] No sync remote configured yet. Set one with 'o config set-sync-remote <url>' before this takes effect.");
+                CliOutput.Warn(_console, "[yellow]Warning:[/] No sync remote configured yet. Set one with 'o config set-sync-remote <url>' before this takes effect.");
             }
             conf.AutoSyncEnabled = true;
             configService.SaveConfig(conf);

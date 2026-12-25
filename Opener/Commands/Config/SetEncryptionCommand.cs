@@ -30,7 +30,7 @@ public class SetEncryptionCommand : Command
             mode = mode.ToLower();
             if (mode != "local" && mode != "portable") 
             {
-                _console.MarkupLine("[red]Invalid mode. Use 'local' or 'portable'.[/]");
+                CliOutput.Fail(_console, "[red]Invalid mode. Use 'local' or 'portable'.[/]");
                 return;
             }
 
@@ -55,7 +55,7 @@ public class SetEncryptionCommand : Command
             }
             catch (Exception backupEx)
             {
-                _console.MarkupLine($"[yellow]Warning: Could not create backup: {backupEx.Message}[/]");
+                CliOutput.Warn(_console, $"[yellow]Warning: Could not create backup: {backupEx.Message}[/]");
             }
             
             if (!skipConfirm && !_console.Confirm($"Switch from {(configService.IsPortableMode() ? "portable" : "local")} to {mode} encryption mode? Keys will be re-encrypted.", false))
@@ -78,7 +78,7 @@ public class SetEncryptionCommand : Command
                     var confirm = _console.Prompt(new TextPrompt<string>("Confirm Password:").Secret());
                     if (pass != confirm) 
                     {
-                        _console.MarkupLine("[red]Passwords do not match.[/]");
+                        CliOutput.Fail(_console, "[red]Passwords do not match.[/]");
                         return;
                     }
                 }
@@ -103,7 +103,7 @@ public class SetEncryptionCommand : Command
             }
             catch (Exception ex)
             {
-                _console.MarkupLine($"[red]Migration failed:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Migration failed:[/] {Markup.Escape(ex.Message)}");
             }
         }, modeArg, setEncPassOpt, confirmOpt);
     }

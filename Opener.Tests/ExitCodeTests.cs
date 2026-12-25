@@ -1,0 +1,83 @@
+using System.Diagnostics;
+using Opener.Services;
+
+namespace Opener.Tests;
+
+/// <summary>Runs the built CLI as a process: exit codes and stdout/stderr only exist there.</summary>
+public sealed class ExitCodeTests : IDisposable
+{
+    private readonly string _sandbox = Directory.CreateTempSubdirectory("opener-exit-").FullName;
+
+    public void Dispose() => Directory.Delete(_sandbox, true);
+
+    private (int Code, string Out, string Err) Run(params string[] args)
+    {
+        var psi = new ProcessStartInfo("dotnet")
+        {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            WorkingDirectory = _sandbox
+        };
+        psi.ArgumentList.Add("exec");
+        // The test host's runtime may be newer than the CLI's target framework.
+        psi.ArgumentList.Add("--roll-forward");
+        psi.ArgumentList.Add("Major");
+        psi.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Opener.dll"));
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        psi.Environment["OPENER_HOME"] = _sandbox;
+        psi.Environment["OPENER_DATA_DIR"] = _sandbox;
+
+        using var process = Process.Start(psi)!;
+        process.StandardInput.Close();
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        process.WaitForExit();
+        return (process.ExitCode, stdout.Result, stderr.Result);
+    }
+
+    [Theory]
+    [InlineData("nope", "-r")]
+    [InlineData("view", "nope")]
+    [InlineData("delete", "nope")]
+    [InlineData("update", "nope", "x")]
+    [InlineData("import", "missing.dat")]
+    [InlineData("zzz", "-s", "-r")]
+    public void Failure_ExitsNonZero_AndKeepsStdoutEmpty(params string[] args)
+    {
+        var (code, stdout, stderr) = Run(args);
+
+        Assert.NotEqual(0, code);
+        Assert.Equal(string.Empty, stdout.Trim());
+        Assert.NotEqual(string.Empty, stderr.Trim());
+    }
+
+    [Fact]
+    public void Success_ExitsZero_AndPrintsOnlyTheValue()
+    {
+        Assert.Equal(0, Run("add", "greeting", "hello").Code);
+
+        var (code, stdout, _) = Run("greeting", "-r");
+
+        Assert.Equal(0, code);
+        Assert.Equal("hello", stdout.Trim());
+    }
+
+    [Fact]
+    public void SearchWithSeveralMatches_DoesNotPrintATableAsTheValue()
+    {
+        Run("add", "api-dev", "a");
+        Run("add", "api-uat", "b");
+
+        var (code, stdout, stderr) = Run("api", "-s", "-r");
+
+        Assert.NotEqual(0, code);
+        Assert.Equal(string.Empty, stdout.Trim());
+        Assert.Contains("api-dev", stderr);
+    }
+
+    [Fact]
+    public void DefaultDataRoot_IsAbsolute() =>
+        Assert.True(Path.IsPathFullyQualified(ConfigService.GetDefaultDataRoot()));
+}

@@ -59,7 +59,7 @@ public class BackupCommand : Command
             }
             catch (Exception ex)
             {
-                _console.MarkupLine($"[red]Backup failed:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Backup failed:[/] {Markup.Escape(ex.Message)}");
             }
         }, backupPassOpt);
     }

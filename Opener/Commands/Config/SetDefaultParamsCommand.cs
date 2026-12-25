@@ -43,7 +43,7 @@ public class SetDefaultParamsCommand : Command
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
                 {
-                    _console.MarkupLine($"[red]Unable to read default params JSON file:[/] {ex.Message}");
+                    CliOutput.Fail(_console, $"[red]Unable to read default params JSON file:[/] {Markup.Escape(ex.Message)}");
                 }
 
                 return;
@@ -51,7 +51,7 @@ public class SetDefaultParamsCommand : Command
 
             if (string.IsNullOrWhiteSpace(placeholder) || value == null)
             {
-                _console.MarkupLine("[red]Missing placeholder or value.[/] Use 'o config set-default-params user kchirravuri' or 'o config set-default-params --file defaults.json'.");
+                CliOutput.Fail(_console, "[red]Missing placeholder or value.[/] Use 'o config set-default-params user kchirravuri' or 'o config set-default-params --file defaults.json'.");
                 return;
             }
 

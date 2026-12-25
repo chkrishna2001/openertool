@@ -39,7 +39,7 @@ public class ExportCommand : Command
                 var confirm = _console.Prompt(new TextPrompt<string>("Confirm password:").Secret());
                 if (pass != confirm) 
                 {
-                    _console.MarkupLine("[red]Passwords do not match.[/]");
+                    CliOutput.Fail(_console, "[red]Passwords do not match.[/]");
                     return;
                 }
             }
@@ -54,7 +54,7 @@ public class ExportCommand : Command
             } 
             catch (Exception ex) 
             {
-                _console.MarkupLine($"[red]Export failed:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Export failed:[/] {Markup.Escape(ex.Message)}");
             }
         }, exportPathArg, exportPassOpt);
     }

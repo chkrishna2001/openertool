@@ -128,7 +128,7 @@ public class GraphAuthService : IGraphAuthService
         }
         else
         {
-            AnsiConsole.MarkupLine($"[red]Failed to get token via Client Credentials flow. Status: {response.StatusCode}[/]");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Failed to get token via Client Credentials flow. Status: {response.StatusCode}[/]");
             AnsiConsole.WriteLine(content);
             return null;
         }
@@ -189,7 +189,7 @@ public class GraphAuthService : IGraphAuthService
 
         if (!response.IsSuccessStatusCode)
         {
-            AnsiConsole.MarkupLine($"[red]Failed to retrieve device code. Status: {response.StatusCode}[/]");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Failed to retrieve device code. Status: {response.StatusCode}[/]");
             AnsiConsole.WriteLine(content);
             return;
         }
@@ -197,7 +197,7 @@ public class GraphAuthService : IGraphAuthService
         var deviceCodeResponse = JsonSerializer.Deserialize(content, OAuthJsonContext.Default.DeviceCodeResponse);
         if (deviceCodeResponse == null)
         {
-            AnsiConsole.MarkupLine("[red]Failed to parse device code response.[/]");
+            CliOutput.Fail(AnsiConsole.Console, "[red]Failed to parse device code response.[/]");
             return;
         }
 
@@ -254,23 +254,23 @@ public class GraphAuthService : IGraphAuthService
                 }
                 else if (errorData.Error == "authorization_declined" || errorData.Error == "bad_verification_code")
                 {
-                    AnsiConsole.MarkupLine($"[red]Authorization failed: {errorData.ErrorDescription}[/]");
+                    CliOutput.Fail(AnsiConsole.Console, $"[red]Authorization failed: {Markup.Escape(errorData.ErrorDescription ?? string.Empty)}[/]");
                     return;
                 }
                 else if (errorData.Error == "expired_token")
                 {
-                    AnsiConsole.MarkupLine("[red]Device code has expired. Please try again.[/]");
+                    CliOutput.Fail(AnsiConsole.Console, "[red]Device code has expired. Please try again.[/]");
                     return;
                 }
                 else
                 {
-                    AnsiConsole.MarkupLine($"[red]Error during polling: {errorData.ErrorDescription}[/]");
+                    CliOutput.Fail(AnsiConsole.Console, $"[red]Error during polling: {Markup.Escape(errorData.ErrorDescription ?? string.Empty)}[/]");
                     return;
                 }
             }
         }
 
-        AnsiConsole.MarkupLine("[red]Authentication timed out. Please try again.[/]");
+        CliOutput.Fail(AnsiConsole.Console, "[red]Authentication timed out. Please try again.[/]");
     }
 
     public async Task<bool> ValidateClientCredentialsAsync(string tenantId, string clientId, string clientSecret)

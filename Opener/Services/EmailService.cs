@@ -118,7 +118,7 @@ public class EmailService : IEmailService
                 await SendGraphEmailAsync(emailTemplate);
                 break;
             default:
-                AnsiConsole.MarkupLine($"[red]Unknown email provider '{provider}'. Defaulting to 'system' mailto.[/]");
+                CliOutput.Warn(AnsiConsole.Console, $"[yellow]Unknown email provider '{Markup.Escape(provider)}'. Defaulting to 'system' mailto.[/]");
                 SendSystemEmail(emailTemplate);
                 break;
         }
@@ -160,7 +160,7 @@ public class EmailService : IEmailService
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Error launching default mail client:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Error launching default mail client:[/] {Markup.Escape(ex.Message)}");
             AnsiConsole.MarkupLine($"Resolved URL was: {mailtoUrl}");
         }
     }

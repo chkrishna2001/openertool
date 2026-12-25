@@ -1,3 +1,4 @@
+using Opener.Services;
 using System;
 using System.CommandLine;
 using System.IO;
@@ -97,7 +98,7 @@ internal sealed class ValueSource
 
     private bool Fail(string message)
     {
-        _console.MarkupLine($"[red]{Markup.Escape(message)}[/]");
+        CliOutput.Fail(_console, $"[red]{Markup.Escape(message)}[/]");
         return false;
     }
 }

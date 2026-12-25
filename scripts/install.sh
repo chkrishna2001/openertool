@@ -37,27 +37,9 @@ esac
 
 RELEASE_ASSET_NAME="opener-${OS_NAME}-${ARCH_NAME}.tar.gz"
 
-echo "Checking latest release version from GitHub..."
-LATEST_RELEASE=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest")
-VERSION_TAG=$(echo "$LATEST_RELEASE" | grep -oP '"tag_name":\s*"\K[^"]+' || true)
-
-if [ -z "$VERSION_TAG" ]; then
-  # Fallback for systems where grep doesn't support -P (like macOS default grep)
-  VERSION_TAG=$(echo "$LATEST_RELEASE" | python3 -c "import sys, json; print(json.load(sys.stdin)['tag_name'])" 2>/dev/null || true)
-fi
-
-if [ -z "$VERSION_TAG" ]; then
-  # Alternative fallback using awk
-  VERSION_TAG=$(echo "$LATEST_RELEASE" | awk -F'"' '/tag_name/{print $4}')
-fi
-
-if [ -z "$VERSION_TAG" ]; then
-  echo "Error: Could not determine the latest release version."
-  exit 1
-fi
-
-echo "Latest version is $VERSION_TAG"
-DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${VERSION_TAG}/${RELEASE_ASSET_NAME}"
+# The /releases/latest/download/ address needs no GitHub API call, which is rate-limited per IP.
+RELEASE_URL="https://github.com/${REPO}/releases/latest/download"
+DOWNLOAD_URL="${RELEASE_URL}/${RELEASE_ASSET_NAME}"
 
 # Determine installation directory
 INSTALL_DIR="/usr/local/bin"
@@ -78,6 +60,23 @@ trap clean_up EXIT
 
 echo "Downloading $DOWNLOAD_URL..."
 curl -fsSL "$DOWNLOAD_URL" -o "${TEMP_DIR}/${RELEASE_ASSET_NAME}"
+
+echo "Verifying checksum..."
+curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "${TEMP_DIR}/SHA256SUMS"
+EXPECTED=$(awk -v name="$RELEASE_ASSET_NAME" '{ sub(/\r$/, "") } $2 == name { print $1 }' "${TEMP_DIR}/SHA256SUMS")
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL=$(sha256sum "${TEMP_DIR}/${RELEASE_ASSET_NAME}" | awk '{ print $1 }')
+elif command -v shasum >/dev/null 2>&1; then
+  ACTUAL=$(shasum -a 256 "${TEMP_DIR}/${RELEASE_ASSET_NAME}" | awk '{ print $1 }')
+else
+  echo "Error: sha256sum or shasum is needed to verify the download."
+  exit 1
+fi
+
+if [ -z "$EXPECTED" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
+  echo "Error: checksum mismatch for ${RELEASE_ASSET_NAME}. Nothing was installed."
+  exit 1
+fi
 
 echo "Extracting binary..."
 tar -xzf "${TEMP_DIR}/${RELEASE_ASSET_NAME}" -C "$TEMP_DIR"

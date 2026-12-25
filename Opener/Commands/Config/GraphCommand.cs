@@ -28,7 +28,7 @@ public class GraphCommand : Command
             bool isValid = await graphAuthService.ValidateClientCredentialsAsync(tenantId, clientId, clientSecret);
             if (!isValid)
             {
-                _console.MarkupLine("[red]Error: Authentication failed. Credentials not saved.[/]");
+                CliOutput.Fail(_console, "[red]Error: Authentication failed. Credentials not saved.[/]");
                 return;
             }
 

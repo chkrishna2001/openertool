@@ -123,7 +123,7 @@ public class ActionService : IActionService
                 HandleTemplate(key, args, returnValue);
                 break;
             default:
-                AnsiConsole.MarkupLine("[red]Unknown key type.[/]");
+                CliOutput.Fail(AnsiConsole.Console, "[red]Unknown key type.[/]");
                 break;
         }
     }
@@ -273,7 +273,7 @@ public class ActionService : IActionService
                 // Do not silently fall back to a non-elevated launch here - that would
                 // defeat the purpose of -e/--elevated (e.g. masking a canceled UAC
                 // prompt or a missing sudo binary as if it just worked).
-                AnsiConsole.MarkupLine($"[red]Failed to launch elevated:[/] {ex.Message}");
+                CliOutput.Fail(AnsiConsole.Console, $"[red]Failed to launch elevated:[/] {Markup.Escape(ex.Message)}");
                 return;
             }
 
@@ -281,7 +281,7 @@ public class ActionService : IActionService
             // carry arguments, so report the failure instead of dropping them.
             if (runArgs.Length > 0)
             {
-                AnsiConsole.MarkupLine($"[red]Failed to run:[/] {Markup.Escape(path)} - {Markup.Escape(ex.Message)}");
+                CliOutput.Fail(AnsiConsole.Console, $"[red]Failed to run:[/] {Markup.Escape(path)} - {Markup.Escape(ex.Message)}");
                 return;
             }
 
@@ -420,7 +420,7 @@ public class ActionService : IActionService
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]TOTP Error:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]TOTP Error:[/] {Markup.Escape(ex.Message)}");
             return;
         }
 
@@ -444,8 +444,7 @@ public class ActionService : IActionService
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[yellow]Unable to copy {label.ToLowerInvariant()} to clipboard:[/] {ex.Message}");
-            WriteCopyConfirmation(label);
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Unable to copy {label.ToLowerInvariant()} to clipboard:[/] {Markup.Escape(ex.Message)}");
         }
     }
 
@@ -533,8 +532,14 @@ public class ActionService : IActionService
                 bool isLastStep = i == steps.Count - 1;
                 if (!result.IsSuccess && !isLastStep)
                 {
-                    AnsiConsole.MarkupLine($"[red]Chain aborted:[/] step {i + 1} failed with status {result.StatusCode}.");
+                    CliOutput.Fail(AnsiConsole.Console, $"[red]Chain aborted:[/] step {i + 1} failed with status {result.StatusCode}.");
                     return;
+                }
+
+                if (!result.IsSuccess)
+                {
+                    // The body is still printed below, like curl --fail-with-body.
+                    CliOutput.Fail(AnsiConsole.Console, $"[red]Request failed with status {result.StatusCode}.[/]");
                 }
 
                 if (step.Extract != null)
@@ -544,7 +549,7 @@ public class ActionService : IActionService
                         var value = JsonPathExtractor.Extract(result.Body, path);
                         if (value == null)
                         {
-                            AnsiConsole.MarkupLine($"[yellow]Warning:[/] Could not extract '{varName}' using path '{path}' from step {i + 1}'s response.");
+                            CliOutput.Warn(AnsiConsole.Console, $"[yellow]Warning:[/] Could not extract '{varName}' using path '{path}' from step {i + 1}'s response.");
                         }
                         else
                         {
@@ -559,7 +564,7 @@ public class ActionService : IActionService
         }
         catch(Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Rest Error:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Rest Error:[/] {Markup.Escape(ex.Message)}");
         }
     }
 
@@ -717,7 +722,7 @@ public class ActionService : IActionService
     {
         if (_emailService == null)
         {
-            AnsiConsole.MarkupLine("[red]EmailService is not initialized.[/]");
+            CliOutput.Fail(AnsiConsole.Console, "[red]EmailService is not initialized.[/]");
             return;
         }
 
@@ -763,7 +768,7 @@ public class ActionService : IActionService
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Email Template Error:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Email Template Error:[/] {Markup.Escape(ex.Message)}");
         }
     }
 
@@ -771,7 +776,7 @@ public class ActionService : IActionService
     {
         if (_calendarService == null)
         {
-            AnsiConsole.MarkupLine("[red]CalendarService is not initialized.[/]");
+            CliOutput.Fail(AnsiConsole.Console, "[red]CalendarService is not initialized.[/]");
             return;
         }
 
@@ -815,7 +820,7 @@ public class ActionService : IActionService
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Calendar Event Error:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Calendar Event Error:[/] {Markup.Escape(ex.Message)}");
         }
     }
 
@@ -838,7 +843,7 @@ public class ActionService : IActionService
         }
         catch
         {
-             AnsiConsole.MarkupLine($"[red]Could not open:[/] {url}");
+             CliOutput.Fail(AnsiConsole.Console, $"[red]Could not open:[/] {Markup.Escape(url ?? string.Empty)}");
         }
     }
 }

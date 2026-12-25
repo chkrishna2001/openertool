@@ -23,14 +23,16 @@ public class SyncCommand : Command
         pushCommand.SetHandler(async () =>
         {
             var result = await gitSyncService.PushAsync();
-            _console.MarkupLine(result.Success ? $"[green]{Markup.Escape(result.Message)}[/]" : $"[red]{Markup.Escape(result.Message)}[/]");
+            if (result.Success) _console.MarkupLine($"[green]{Markup.Escape(result.Message)}[/]");
+            else CliOutput.Fail(_console, $"[red]{Markup.Escape(result.Message)}[/]");
         });
 
         var pullCommand = new Command("pull", "Pull the vault from the sync remote (backs up your current vault first).");
         pullCommand.SetHandler(async () =>
         {
             var result = await gitSyncService.PullAsync();
-            _console.MarkupLine(result.Success ? $"[green]{Markup.Escape(result.Message)}[/]" : $"[red]{Markup.Escape(result.Message)}[/]");
+            if (result.Success) _console.MarkupLine($"[green]{Markup.Escape(result.Message)}[/]");
+            else CliOutput.Fail(_console, $"[red]{Markup.Escape(result.Message)}[/]");
         });
 
         var statusCommand = new Command("status",

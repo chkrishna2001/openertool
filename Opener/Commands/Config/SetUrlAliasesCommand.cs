@@ -43,7 +43,7 @@ public class SetUrlAliasesCommand : Command
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
                 {
-                    _console.MarkupLine($"[red]Unable to read alias JSON file:[/] {ex.Message}");
+                    CliOutput.Fail(_console, $"[red]Unable to read alias JSON file:[/] {Markup.Escape(ex.Message)}");
                 }
 
                 return;
@@ -51,19 +51,19 @@ public class SetUrlAliasesCommand : Command
 
             if (string.IsNullOrWhiteSpace(placeholder))
             {
-                _console.MarkupLine("[red]Missing placeholder.[/] Use 'o config set-url-aliases env d=-dev' or 'o config set-url-aliases --file aliases.json'.");
+                CliOutput.Fail(_console, "[red]Missing placeholder.[/] Use 'o config set-url-aliases env d=-dev' or 'o config set-url-aliases --file aliases.json'.");
                 return;
             }
 
             if (pairs.Length == 0)
             {
-                _console.MarkupLine("[red]Missing alias pairs.[/] Use input=replacement pairs, for example d=-dev u=-uat p=.");
+                CliOutput.Fail(_console, "[red]Missing alias pairs.[/] Use input=replacement pairs, for example d=-dev u=-uat p=.");
                 return;
             }
 
             if (!CommandHelpers.TryParsePairs(pairs, out var aliases, out var error))
             {
-                _console.MarkupLine($"[red]Invalid alias pair:[/] {error}");
+                CliOutput.Fail(_console, $"[red]Invalid alias pair:[/] {Markup.Escape(error ?? string.Empty)}");
                 return;
             }
 

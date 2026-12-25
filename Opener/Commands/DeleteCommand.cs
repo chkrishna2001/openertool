@@ -27,7 +27,7 @@ public class DeleteCommand : Command
             var existing = keys.FirstOrDefault(x => x?.Key != null && x.Key.Equals(k, StringComparison.OrdinalIgnoreCase));
             if (existing == null) 
             { 
-                _console.MarkupLine($"[red]Key '{k}' not found.[/]"); 
+                CliOutput.Fail(_console, $"[red]Key '{Markup.Escape(k ?? string.Empty)}' not found.[/]"); 
                 return; 
             }
             

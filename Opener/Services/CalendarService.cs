@@ -101,7 +101,7 @@ public class CalendarService : ICalendarService
                 await CreateGraphEventAsync(eventData, start, end);
                 break;
             default:
-                AnsiConsole.MarkupLine($"[red]Unknown calendar provider '{provider}'. Defaulting to 'system' ICS creation.[/]");
+                CliOutput.Warn(AnsiConsole.Console, $"[yellow]Unknown calendar provider '{Markup.Escape(provider)}'. Defaulting to 'system' ICS creation.[/]");
                 CreateSystemEvent(eventData, start, end);
                 break;
         }
@@ -162,7 +162,7 @@ END:VCALENDAR";
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLine($"[red]Error opening ICS file:[/] {ex.Message}");
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Error opening ICS file:[/] {Markup.Escape(ex.Message)}");
         }
     }
 

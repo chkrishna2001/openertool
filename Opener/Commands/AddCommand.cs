@@ -55,7 +55,7 @@ public class AddCommand : Command
             var keys = storageService.GetKeys();
             if (keys.Any(x => x?.Key != null && x.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
             {
-                _console.MarkupLine($"[red]Key '{k}' already exists. Use update command.[/]");
+                CliOutput.Fail(_console, $"[red]Key '{Markup.Escape(k ?? string.Empty)}' already exists. Use update command.[/]");
                 return;
             }
 
@@ -73,7 +73,7 @@ public class AddCommand : Command
                 }
                 catch (Exception ex)
                 {
-                    _console.MarkupLine($"[red]Invalid TOTP secret:[/] {ex.Message}");
+                    CliOutput.Fail(_console, $"[red]Invalid TOTP secret:[/] {Markup.Escape(ex.Message)}");
                     return;
                 }
             }
@@ -89,7 +89,7 @@ public class AddCommand : Command
                 }
                 catch 
                 { 
-                    _console.MarkupLine("[yellow]Warning:[/] Invalid JSON for --url-aliases, ignoring."); 
+                    CliOutput.Warn(_console, "[yellow]Warning:[/] Invalid JSON for --url-aliases, ignoring."); 
                 }
             }
 
@@ -102,7 +102,7 @@ public class AddCommand : Command
                 }
                 catch 
                 { 
-                    _console.MarkupLine("[yellow]Warning:[/] Invalid JSON for --default-params, ignoring."); 
+                    CliOutput.Warn(_console, "[yellow]Warning:[/] Invalid JSON for --default-params, ignoring."); 
                 }
             }
 

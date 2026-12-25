@@ -118,11 +118,19 @@ public class OpenerRootCommand : RootCommand
 
                     if (matches.Count == 0)
                     {
-                        _console.MarkupLine($"[yellow]No keys found matching '{keyResult}'.[/]");
+                        CliOutput.Fail(_console, $"[yellow]No keys found matching '{Markup.Escape(keyResult)}'.[/]");
                         return;
                     }
                     else if (matches.Count > 1)
                     {
+                        if (!_console.Profile.Capabilities.Interactive)
+                        {
+                            // Nothing can be picked, so nothing runs: keep stdout empty for `-r`.
+                            var names = string.Join(", ", matches.Select(k => k.Key).OrderBy(n => n));
+                            CliOutput.Fail(_console, $"[red]'{Markup.Escape(keyResult)}' matches several keys: {Markup.Escape(names)}. Use the exact name.[/]");
+                            return;
+                        }
+
                         foundKey = InteractiveKeyPicker.Pick(_console, matches, $"Multiple matches for '{keyResult}' - pick one");
                         if (foundKey == null)
                         {
@@ -139,7 +147,7 @@ public class OpenerRootCommand : RootCommand
                     foundKey = keys.FirstOrDefault(k => k?.Key != null && k.Key.Equals(keyResult, StringComparison.OrdinalIgnoreCase));
                     if (foundKey == null)
                     {
-                        _console.MarkupLine($"[red]Key '{keyResult}' not found.[/]");
+                        CliOutput.Fail(_console, $"[red]Key '{Markup.Escape(keyResult ?? string.Empty)}' not found.[/]");
                         return;
                     }
                 }
@@ -154,7 +162,7 @@ public class OpenerRootCommand : RootCommand
             }
             catch (Exception ex)
             {
-                _console.MarkupLine($"[red]Error:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Error:[/] {Markup.Escape(ex.Message)}");
                 if (ex.InnerException != null) 
                 {
                     _console.MarkupLine($"[dim]{ex.InnerException.Message}[/]");

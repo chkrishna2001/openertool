@@ -224,7 +224,7 @@ public class ConfigService : IConfigService
         // Default location
         var dataRoot = Environment.GetEnvironmentVariable("OPENER_DATA_DIR");
         var appData = string.IsNullOrWhiteSpace(dataRoot)
-            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            ? GetDefaultDataRoot()
             : dataRoot;
 
         var folder = Path.Combine(appData, "Opener");
@@ -233,6 +233,33 @@ public class ConfigService : IConfigService
             Directory.CreateDirectory(folder);
         }
         return Path.Combine(folder, "opener.dat");
+    }
+
+    /// <summary>
+    /// The per-user data folder, whether or not it exists yet. Without DoNotVerify, .NET returns
+    /// "" for a missing folder (~/.local/share on a fresh or headless Linux), which put the
+    /// vault under whatever directory `o` was run from.
+    /// </summary>
+    internal static string GetDefaultDataRoot()
+    {
+        var path = Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify);
+        if (Path.IsPathFullyQualified(path))
+        {
+            return path;
+        }
+
+        var profile = Environment.GetFolderPath(
+            Environment.SpecialFolder.UserProfile,
+            Environment.SpecialFolderOption.DoNotVerify);
+        if (!Path.IsPathFullyQualified(profile))
+        {
+            throw new InvalidOperationException(
+                "Cannot find your home directory. Set OPENER_DATA_DIR to the folder for the vault.");
+        }
+
+        return Path.Combine(profile, ".local", "share");
     }
 
     public bool IsPortableMode()

@@ -22,15 +22,16 @@ Written for Opener 1.6.0 (`o --version`). `o llms` prints this file for the inst
 
 ## Traps in scripts and non-interactive shells
 
-- **The exit code is 0 even on failure,** and most errors go to **stdout**. A missing key makes
-  `o nope -r` print `Key 'nope' not found.`, so `$(o nope -r)` captures that text. Confirm the
-  exact name with `o list -s <text>` before using a value, and do not rely on `$?`.
-  Placeholder and `{{key:name}}` warnings do go to stderr.
+- **Check the exit code.** A failure exits non-zero and writes the message to **stderr**, so
+  `o nope -r` prints nothing on stdout. Versions up to 1.6.0 exit 0 and print errors to stdout:
+  check `o --version`. A `Rest` request that gets an error status also exits non-zero; its
+  response body is still on stdout. Unresolved placeholder and `{{key:name}}` warnings do not
+  fail the command.
 - **Messages can contain ANSI colour codes,** even when piped.
 - **Tables wrap long key names** over several lines. Search with a shorter substring if a name
   looks cut off.
-- **`-s` with several matches does not run anything** in a non-interactive shell. It prints a
-  table and exits 0, even with `-r`. Use `-s` to search, then run the exact name.
+- **`-s` with several matches does not run anything** in a non-interactive shell. It lists the
+  matching names on stderr and exits non-zero. Use the exact name.
 - **`o` with no key** opens a picker in a terminal and prints a table otherwise.
 - **Prompts fail without a terminal.** Pass `-y` to `o delete` (only after the user agreed).
   In portable mode with no cached password, `o` asks for one: ask the user to run `o list`
@@ -110,8 +111,8 @@ o add <key> --from-file ./secret.txt
 o add <key> --from-clipboard
 ```
 
-`add` refuses a name that already exists; `update` replaces the whole value. Check the printed
-message to confirm the result, since the exit code does not tell you.
+`add` refuses a name that already exists; `update` replaces the whole value. A non-zero exit code means nothing
+was stored.
 
 Types: `WebPath`, `LocalPath`, `Data`, `JsonData`, `Rest`, `EmailTemplate`, `CalendarEvent`,
 `Totp`, `Template`.

@@ -64,7 +64,7 @@ public class DocsCommand : Command
             }
             catch (Exception ex)
             {
-                _console.MarkupLine($"[red]Error generating or opening documentation:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Error generating or opening documentation:[/] {Markup.Escape(ex.Message)}");
             }
         }, outputOpt);
     }

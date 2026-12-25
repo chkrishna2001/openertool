@@ -30,7 +30,7 @@ public class SetLocationCommand : Command
                 // Validate path format
                 if (string.IsNullOrWhiteSpace(path))
                 {
-                    _console.MarkupLine("[red]Path cannot be empty.[/]");
+                    CliOutput.Fail(_console, "[red]Path cannot be empty.[/]");
                     return;
                 }
 
@@ -38,7 +38,7 @@ public class SetLocationCommand : Command
                 var dir = Path.GetDirectoryName(path);
                 if (string.IsNullOrEmpty(dir))
                 {
-                    _console.MarkupLine("[red]Invalid path. Must include a directory component.[/]");
+                    CliOutput.Fail(_console, "[red]Invalid path. Must include a directory component.[/]");
                     return;
                 }
 
@@ -51,7 +51,7 @@ public class SetLocationCommand : Command
                     }
                     catch (Exception ex)
                     {
-                        _console.MarkupLine($"[red]Cannot create directory:[/] {ex.Message}");
+                        CliOutput.Fail(_console, $"[red]Cannot create directory:[/] {Markup.Escape(ex.Message)}");
                         _console.MarkupLine("[yellow]Ensure the parent directory exists and you have write permissions.[/]");
                         return;
                     }
@@ -66,7 +66,7 @@ public class SetLocationCommand : Command
                 }
                 catch (Exception ex)
                 {
-                    _console.MarkupLine($"[red]Cannot write to directory:[/] {ex.Message}");
+                    CliOutput.Fail(_console, $"[red]Cannot write to directory:[/] {Markup.Escape(ex.Message)}");
                     if (path.IndexOf("OneDrive", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         _console.MarkupLine("[yellow]This path is on OneDrive. Try a local folder (Desktop, Documents) instead, and use 'o sync' (git-based) if you need to sync across machines.[/]");
@@ -87,7 +87,7 @@ public class SetLocationCommand : Command
             }
             catch (Exception ex)
             {
-                _console.MarkupLine($"[red]Error updating storage location:[/] {ex.Message}");
+                CliOutput.Fail(_console, $"[red]Error updating storage location:[/] {Markup.Escape(ex.Message)}");
             }
         }, pathArg);
     }

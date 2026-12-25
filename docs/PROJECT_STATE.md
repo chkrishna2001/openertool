@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-25 by "review of external test report"
+Last updated 2026-12-25 by "vault path, exit codes, installers"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -23,20 +23,21 @@ Last updated 2026-12-25 by "review of external test report"
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 
 ## Remaining
-- Default vault path can be relative to the CWD: `GetDataFilePath` calls `GetFolderPath(LocalApplicationData)`, which returns "" when the folder is missing (e.g. `~/.local/share` on a fresh or headless Linux). Use a non-empty per-user path and cover it with a test.
-- `install.sh` / `install.ps1` look up the version through `api.github.com` (rate-limited); use `releases/latest/download/<asset>` and verify against the published `SHA256SUMS`.
-- Failures exit 0 and print errors to stdout, so `$(o key -r)` captures the error text; `o delete` without `-y` throws with no terminal. Fix, then update the traps in `llms.txt`.
+- Release 1.7.0 with the `[Unreleased]` fixes (breaking exit-code change); update the version line in `llms.txt`. Installers reach users only when the docs site is redeployed.
+- `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Checked an outside test report against the code (no code changes): vault-path and installer API findings hold (from reading code, not rerun); `SHA256SUMS` is already published; GitHub repo has no description or topics and Discussions are off.
+- Fixed the CWD-relative vault path, exit codes/stderr and both installers (not released). Unit tests pass on net8.0 and net10.0; Linux integration test passes; installers tested offline with stubbed downloads.
+- Separate sessions are drafting launch posts and demos (`docs/posts/`, `assets/`) and a product video (`docs/video/`).
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.

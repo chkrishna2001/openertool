@@ -17,24 +17,9 @@ if ($arch -eq 'AMD64') {
 
 $assetName = "opener-windows-$archName.zip"
 
-Write-Host "Checking latest release version from GitHub..."
-$latestReleaseUrl = "https://api.github.com/repos/$repo/releases/latest"
-try {
-    $response = Invoke-RestMethod -Uri $latestReleaseUrl -UseBasicParsing
-    $versionTag = $response.tag_name
-}
-catch {
-    Write-Error "Failed to check the latest version from GitHub: $_"
-    exit 1
-}
-
-if (-not $versionTag) {
-    Write-Error "Could not retrieve latest version tag."
-    exit 1
-}
-
-Write-Host "Latest version is $versionTag"
-$downloadUrl = "https://github.com/$repo/releases/download/$versionTag/$assetName"
+# The /releases/latest/download/ address needs no GitHub API call, which is rate-limited per IP.
+$releaseUrl = "https://github.com/$repo/releases/latest/download"
+$downloadUrl = "$releaseUrl/$assetName"
 
 # Set up installation directory in user profile
 $installDir = Join-Path $env:USERPROFILE ".opener"
@@ -51,6 +36,29 @@ try {
 catch {
     Write-Error "Failed to download release asset: $_"
     exit 1
+}
+
+Write-Host "Verifying checksum..."
+$sumsPath = Join-Path $env:TEMP "opener-SHA256SUMS"
+try {
+    # Downloaded to a file: GitHub serves it as binary, so the response body is not text.
+    Invoke-WebRequest -Uri "$releaseUrl/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
+    $expected = Get-Content $sumsPath |
+        ForEach-Object { $hash, $name = $_ -split '\s+', 2; if ($name -eq $assetName) { $hash } }
+    $actual = (Get-FileHash -Path $tempZip -Algorithm SHA256).Hash
+    if (-not $expected -or $expected -ne $actual) {
+        throw "checksum mismatch for $assetName"
+    }
+}
+catch {
+    Remove-Item $tempZip -Force
+    Write-Error "Could not verify the download, nothing was installed: $_"
+    exit 1
+}
+finally {
+    if (Test-Path $sumsPath) {
+        Remove-Item $sumsPath -Force
+    }
 }
 
 Write-Host "Extracting to $installDir..."

@@ -28,7 +28,7 @@ public class ImportCommand : Command
         {
             if (!File.Exists(path))
             {
-                _console.MarkupLine($"[red]File not found: {path}[/]");
+                CliOutput.Fail(_console, $"[red]File not found: {Markup.Escape(path ?? string.Empty)}[/]");
                 return;
             }
 
@@ -73,7 +73,7 @@ public class ImportCommand : Command
             }
             catch (Exception ex)
             {
-                 _console.MarkupLine($"[red]Import failed (Wrong password?):[/] {ex.Message}");
+                 CliOutput.Fail(_console, $"[red]Import failed (Wrong password?):[/] {Markup.Escape(ex.Message)}");
             }
         }, importPathArg, importPassOpt);
     }

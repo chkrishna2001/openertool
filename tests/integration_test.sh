@@ -24,10 +24,8 @@ trap cleanup EXIT
 # 1. Setup portable mode with password via the CLI (not by hand-seeding credential files -
 # the fallback credential file is encrypted now, so writing it directly no longer works,
 # and this is also more representative of how a real user sets this up). Interactive
-# prompts don't reliably read from redirected/piped stdin on this binary, and a crashed
-# prompt still exits 0 (System.CommandLine's exception handler swallows it), so this uses
-# -y/--password to skip prompting entirely rather than trying to feed it input, and the
-# result is verified explicitly below instead of trusting the exit code.
+# prompts don't reliably read from redirected/piped stdin on this binary, so this uses
+# -y/--password to skip prompting entirely rather than trying to feed it input.
 o config set-encryption portable --password testpassword123 -y
 mode_check=$(o config show)
 if [[ "$mode_check" != *"portable"* ]]; then
@@ -35,6 +33,19 @@ if [[ "$mode_check" != *"portable"* ]]; then
 	echo "$mode_check"
 	exit 1
 fi
+
+# Failures exit non-zero and keep stdout empty, so scripts never read an error as a value.
+if missing=$(o nope -r 2>/dev/null); then
+	echo "Expected a non-zero exit code for a missing key"
+	exit 1
+fi
+[ -z "$missing" ] || { echo "Error text went to stdout: $missing"; exit 1; }
+
+# A home without ~/.local/share must still get a per-user vault, not one in the current directory.
+FRESH="$SANDBOX_ROOT/fresh"
+mkdir -p "$FRESH/home" "$FRESH/cwd"
+(cd "$FRESH/cwd" && env -u OPENER_DATA_DIR -u OPENER_HOME -u XDG_DATA_HOME HOME="$FRESH/home" "$(command -v o)" add probe value >/dev/null)
+[ -z "$(ls -A "$FRESH/cwd")" ] || { echo "Vault was created in the current directory"; exit 1; }
 
 # 2. Add some keys
 o add myweb "https://google.com?q={0}" -t WebPath
