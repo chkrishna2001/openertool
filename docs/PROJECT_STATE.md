@@ -37,7 +37,7 @@ Last updated 2026-12-25 by "merge launch material, README demo"
 
 - Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
-- API keys section: live on dev.to; still to be pasted by hand into Medium (above "A new kind of user") and, optionally, as a comment on the AI Lounge launch (commenting from a tool needs Pro).
+- API keys section: on dev.to and as a comment on the AI Lounge launch; only Medium is left, pasted by hand above "A new kind of user" (`docs/posts/medium-keys-paste.html`, untracked).
 - Fixed the CWD-relative vault path, exit codes/stderr, both installers and the doubled copy message (not released); Linux integration test passed.
 - Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; a narrated version is in progress in its own session.
 
