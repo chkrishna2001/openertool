@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.7.0] - 2026-12-25
 
 ### Changed
 - **Breaking:** a failed command exits non-zero and writes its error to stderr. Before, it exited 0 and printed the error to stdout, so `$(o key -r)` could capture it as the value. This covers missing keys, failed launches and clipboard copies, `Rest` error statuses, and `-s` searches that match nothing or (without a terminal) several keys. Warnings also go to stderr.

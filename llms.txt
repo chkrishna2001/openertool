@@ -4,7 +4,7 @@
 > email and calendar templates, TOTP seeds and text templates, encrypted on this machine,
 > and acts on them by name. This file tells an AI agent how to use it safely.
 
-Written for Opener 1.6.0 (`o --version`). `o llms` prints this file for the installed version.
+Written for Opener 1.7.0 (`o --version`). `o llms` prints this file for the installed version.
 
 ## Rules for agents
 
@@ -23,7 +23,7 @@ Written for Opener 1.6.0 (`o --version`). `o llms` prints this file for the inst
 ## Traps in scripts and non-interactive shells
 
 - **Check the exit code.** A failure exits non-zero and writes the message to **stderr**, so
-  `o nope -r` prints nothing on stdout. Versions up to 1.6.0 exit 0 and print errors to stdout:
+  `o nope -r` prints nothing on stdout. Versions before 1.7.0 exit 0 and print errors to stdout:
   check `o --version`. A `Rest` request that gets an error status also exits non-zero; its
   response body is still on stdout. Unresolved placeholder and `{{key:name}}` warnings do not
   fail the command.
