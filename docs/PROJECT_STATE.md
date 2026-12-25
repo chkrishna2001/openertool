@@ -23,7 +23,7 @@ Last updated 2026-12-25 by "merge launch material, README demo"
 
 ## In progress
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
-- Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium (`docs/posts/medium.md`) is not posted: the user pastes it by hand (FoxKit synthetic typing breaks Medium's editor).
+- Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
 ## Remaining
 - Release 1.7.0 with the `[Unreleased]` fixes (breaking exit-code change); update the version line in `llms.txt`. Installers reach users only when the docs site is redeployed.
@@ -35,7 +35,7 @@ Last updated 2026-12-25 by "merge launch material, README demo"
 
 ## Last session
 
-- Published the dev.to post (verified rendered; dev.to rejects `{% raw %}` around code blocks) and added the video to both drafts.
+- Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Fixed the CWD-relative vault path, exit codes/stderr, both installers and the doubled copy message (not released); Linux integration test passed.
 - Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; a narrated version is in progress in its own session.
 
