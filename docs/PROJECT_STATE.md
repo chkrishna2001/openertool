@@ -18,6 +18,7 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
+- Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published.
 
 ## In progress
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
@@ -27,11 +28,12 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
+- Copy confirmation prints twice (`ActionService.WriteCopyConfirmation`); fix, then re-record the video.
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
 - Fixed the CWD-relative vault path, exit codes/stderr and both installers (not released). Unit tests pass on net8.0 and net10.0; Linux integration test passes; installers tested offline with stubbed downloads.
-- Separate sessions are drafting launch posts and demos (`docs/posts/`, `assets/`) and a product video (`docs/video/`).
+- Launch posts and demo clips are on branch `claude/launch-material` (not merged). Video source committed in `5a1081f`.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
@@ -50,6 +52,7 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - LocalPath: a value that exists on disk is one path; else the longest existing file prefix is the path; else only a bare command name is split from its args. Positional args fill placeholders only before the first `-` argument.
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
+- Video terminal footage is recorded through ConPTY by `docs/video/capture.py` on a sandbox vault; re-record after CLI output changes.
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
 - `llms.txt` states exact behaviour: update it (and its version line, which a test checks) with every release.
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-22.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
