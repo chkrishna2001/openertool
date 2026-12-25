@@ -1,0 +1,19 @@
+What if opening a ticket, running a deploy script, or calling an API all took one short command?
+
+Think about where your daily tools live. The ticket link is in your bookmarks. The deploy script is in some folder. The token is in a notes file, and that long curl command is somewhere in your shell history. Each time, you stop working and go looking. And your secrets often sit in plain text.
+
+Opener is a free, open source command line tool that keeps all of them in one encrypted vault. You save something once, give it a name, and type "oh", followed by the name. It doesn't just hand the value back. It acts on it.
+
+Save a web address with a blank in it, and fill the blank when you call it. Point a name at a script, and it runs, with your arguments passed along.
+
+Secrets are encrypted on your machine, and hidden when you list them. Copy a token without it ever appearing on screen. It can generate your two-factor codes too.
+
+So how is it stored? Your whole vault is one encrypted file. On Windows, it's locked to your user account. On Mac and Linux, it uses a key file on your machine. Either way, it only opens on that computer. Want it somewhere else? Switch to a password, and it's encrypted with A E S, two fifty six. This protects the file. It doesn't protect you from programs already running as you.
+
+For APIs, one name can log in, take the token from the response, and use it in the next call. And because requests refer to a stored secret by its name, you change a token in one place.
+
+Forgot what you called something? Type "oh" on its own, and search. If you work with a coding agent, one command tells it how to use the vault safely.
+
+You can also back up your vault to a private GitHub repository, and use it on another computer. Switch to a password first, because the default vault only opens on the computer that made it. Then push from one machine, and pull on the other. GitHub only ever sees the encrypted file. Auto sync can push every change for you, but pulling is up to you. And if both machines changed, you choose which copy to keep. The setup steps are in the read me.
+
+Opener runs on Windows, Mac, and Linux, and installs with one line. Save the link you open most, and tell me what's missing. You'll find it on GitHub. The link is on screen, and in the description.

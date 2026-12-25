@@ -1,7 +1,8 @@
 // Render scene.html to an MP4 with a headless Chromium (over the DevTools protocol) and ffmpeg.
 // No npm packages. Node 22+.
 //
-//   node docs/video/render.mjs                 -> docs/video/opener.mp4
+//   node docs/video/render.mjs                 -> docs/video/opener.mp4 (silent)
+//   node docs/video/render.mjs --narrated      -> docs/video/opener-narrated.mp4 (needs audio/narration.mp3)
 //   node docs/video/render.mjs --stills 3,12   -> PNG frames at those seconds in docs/video/stills/
 //
 // Set CHROME to a Chromium/Edge/Chrome executable if the default is not found.
@@ -14,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FPS = 30, WORKERS = 4;
+const narrated = process.argv.includes("--narrated");
 const arg = name => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
 
 function findChrome() {
@@ -63,7 +65,7 @@ async function openPage() {
   ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }));
   await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await send("Page.enable");
-  await send("Page.navigate", { url: pathToFileURL(path.join(here, "scene.html")).href + "?render" });
+  await send("Page.navigate", { url: pathToFileURL(path.join(here, "scene.html")).href + (narrated ? "?render&narrated" : "?render") });
   const evaluate = async expression => {
     const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
@@ -127,8 +129,11 @@ if (stills) {
   await Promise.all(parts.map((file, i) => segment(i * size, Math.min(total, (i + 1) * size), file)));
   const list = path.join(work, "parts.txt");
   writeFileSync(list, parts.map(p => `file '${p.replaceAll("\\", "/")}'`).join("\n"));
-  const out = path.join(here, "opener.mp4");
-  await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-movflags", "+faststart", out]).done;
+  const out = path.join(here, narrated ? "opener-narrated.mp4" : "opener.mp4");
+  // voice starts 0.4 s in (LEAD in narrated.js) and is levelled to YouTube's usual loudness
+  const sound = narrated ? ["-i", path.join(here, "audio", "narration.mp3"), "-af", "adelay=400,loudnorm=I=-14:TP=-1.5",
+    "-c:a", "aac", "-b:a", "192k", "-ar", "48000"] : [];
+  await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, ...sound, "-c:v", "copy", "-movflags", "+faststart", out]).done;
   rmSync(work, { recursive: true, force: true });
   console.log(`${out}  ${duration}s, ${total} frames`);
 }

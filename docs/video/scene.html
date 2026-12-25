@@ -45,6 +45,7 @@
 <div id="stage"></div>
 
 <script src="captures.js"></script>
+<script src="narrated.js"></script>
 <script>
 "use strict";
 const C = window.CAPTURES;
@@ -250,15 +251,17 @@ const SCENES = [
 
 let start = 0;
 for (const s of SCENES) { s.start = start; start += s.dur; }
-window.DURATION = start;
+/* ?narrated switches to the voice-over cut */
+const CUT = location.search.includes("narrated") ? window.narratedScenes(SCENES) : SCENES;
+window.DURATION = CUT[CUT.length - 1].start + CUT[CUT.length - 1].dur;
 
 let last = "";
 /* draw the frame at time t; returns false when nothing changed since the previous call */
 window.render = function (t) {
-  let i = SCENES.findIndex(s => t < s.start + s.dur);
-  if (i < 0) i = SCENES.length - 1;
-  const s = SCENES[i], local = t - s.start;
-  const out = i < SCENES.length - 1 ? ease((local - (s.dur - .4)) / .4) : 0;
+  let i = CUT.findIndex(s => t < s.start + s.dur);
+  if (i < 0) i = CUT.length - 1;
+  const s = CUT[i], local = t - s.start;
+  const out = i < CUT.length - 1 ? ease((local - (s.dur - .4)) / .4) : 0;
   const bar = `<div class="abs" style="left:0;top:1072px;height:8px;width:${Math.round(1920 * t / window.DURATION)}px;background:linear-gradient(90deg,#5eead4,#8b9cff,#d8a0ff)"></div>`;
   const html = `<div class="abs" style="inset:0;opacity:${(1 - out).toFixed(3)};transform:scale(${(1 + out * .025).toFixed(4)})">${s.draw(local)}</div>${bar}`;
   if (html === last) return false;
