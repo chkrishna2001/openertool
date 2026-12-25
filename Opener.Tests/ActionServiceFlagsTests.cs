@@ -63,8 +63,13 @@ public class ActionServiceFlagsTests
     }
 
     [Fact]
-    public async Task WebPath_ForceCopy_PrintsCopiedMessage()
+    public async Task WebPath_ForceCopy_PrintsCopiedMessage_OnlyWhenTheCopyWorked()
     {
+        // Headless Linux has no clipboard tool, so the copy fails there.
+        var clipboardWorks = true;
+        try { TextCopy.ClipboardService.SetText("probe"); }
+        catch { clipboardWorks = false; }
+
         var service = new ActionService();
         var key = new OKey
         {
@@ -80,7 +85,7 @@ public class ActionServiceFlagsTests
             Console.SetOut(sw);
             await service.ExecuteAsync(key, Array.Empty<string>(), forceCopy: true);
             var output = sw.ToString();
-            Assert.Contains("copied to clipboard", output, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(clipboardWorks, output.Contains("copied to clipboard", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {
