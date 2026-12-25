@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opener product video</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #090b14; color: #e8ecf8;
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+  .mono { font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; font-variant-ligatures: none; }
+  #bg { position: absolute; inset: 0; }
+  #bg i { position: absolute; border-radius: 50%; }
+  #grid { position: absolute; inset: 0; opacity: .5;
+    background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%); }
+  #stage { position: absolute; inset: 0; }
+  .abs { position: absolute; }
+  .center { position: absolute; left: 0; width: 1920px; text-align: center; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 22px; font-weight: 700; letter-spacing: 5px; padding: 8px 18px;
+    border-radius: 999px; border: 1.5px solid; }
+  h1 { font-size: 66px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; white-space: nowrap; }
+  .sub { font-size: 31px; color: #a7b0cc; white-space: nowrap; }
+  .win { position: absolute; border-radius: 18px; background: #0f1220; border: 1px solid #ffffff1c;
+    box-shadow: 0 40px 90px #000a, 0 0 0 1px #0006; overflow: hidden; }
+  .bar { height: 50px; background: #181c2e; border-bottom: 1px solid #ffffff10; display: flex; align-items: center;
+    padding: 0 20px; gap: 10px; font-size: 19px; color: #8d96b4; }
+  .bar b { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .bar span { margin-left: 14px; }
+  .body { padding: 22px 32px; white-space: pre; overflow: hidden; color: #d7dcee; }
+  .row { white-space: pre; }
+  .prompt { color: #5eead4; font-weight: 700; }
+  .cmd { color: #fff; }
+  .cur { display: inline-block; width: .55em; height: 1.05em; background: #5eead4; vertical-align: -.18em; }
+  .grad { background: linear-gradient(95deg, #5eead4, #8b9cff 55%, #d8a0ff); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+</style>
+</head>
+<body>
+<div id="bg">
+  <i style="left:-350px;top:-420px;width:1100px;height:1100px;background:radial-gradient(circle,#2b3f9c55,transparent 65%)"></i>
+  <i style="left:1150px;top:450px;width:1200px;height:1200px;background:radial-gradient(circle,#6b2f9a44,transparent 65%)"></i>
+  <i style="left:1200px;top:-500px;width:900px;height:900px;background:radial-gradient(circle,#0f766e44,transparent 65%)"></i>
+  <div id="grid"></div>
+</div>
+<div id="stage"></div>
+
+<script src="captures.js"></script>
+<script>
+"use strict";
+const C = window.CAPTURES;
+
+/* ---------- a small terminal emulator: enough for what `o` emits under ConPTY ---------- */
+const PALETTE = ["#1b1f30","#ff7b8a","#86efac","#fcd34d","#7aa2ff","#d8a0ff","#5eead4","#d7dcee",
+                 "#7d86a5","#ff9e9e","#86efac","#fde68a","#8fb4ff","#e2b3ff","#8ff5e4","#ffffff"];
+function emulate(chunks, until) {
+  const W = C.cols, H = C.rows;
+  const blank = () => Array.from({length: W}, () => ({c: " ", f: null, b: null, w: false}));
+  let grid = Array.from({length: H}, blank), x = 0, y = 0, fg = null, bg = null, bold = false, wrap = false;
+  const down = () => { if (++y >= H) { grid.shift(); grid.push(blank()); y = H - 1; } };
+  const data = chunks.filter(c => c[0] <= until).map(c => c[1]).join("");
+  const re = /\x1b\[([?0-9;]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.|\r|\n|[\s\S]/gu;
+  let m;
+  while ((m = re.exec(data))) {
+    const s = m[0];
+    if (m[2]) {
+      if (m[1][0] === "?") continue;
+      const p = m[1].split(";").map(Number), n = p[0] || 1, k = m[2];
+      if (k === "H") { y = (p[0] || 1) - 1; x = (p[1] || 1) - 1; wrap = false; }
+      else if (k === "C") { x = Math.min(W - 1, x + n); wrap = false; }
+      else if (k === "J" && p[0] === 2) grid = Array.from({length: H}, blank);
+      else if (k === "K") for (let i = x; i < W; i++) grid[y][i] = {c: " ", f: null, b: bg};
+      else if (k === "X") for (let i = x; i < Math.min(W, x + n); i++) grid[y][i] = {c: " ", f: null, b: bg};
+      else if (k === "m") {
+        for (let i = 0; i < p.length; i++) {
+          const v = p[i];
+          if (v === 0) { fg = bg = null; bold = false; }
+          else if (v === 1) bold = true;
+          else if (v === 22) bold = false;
+          else if (v === 38 && p[i + 1] === 5) { fg = p[i + 2]; i += 2; }
+          else if (v === 48 && p[i + 1] === 5) { bg = p[i + 2]; i += 2; }
+          else if (v === 39) fg = null;
+          else if (v === 49) bg = null;
+        }
+      }
+    } else if (s === "\r") { x = 0; wrap = false; }
+    else if (s === "\n") { down(); wrap = false; }
+    else if (s[0] !== "\x1b") {
+      if (wrap) { x = 0; down(); wrap = false; }
+      grid[y][x] = {c: s, f: fg, b: bg, w: bold};
+      if (x === W - 1) wrap = true; else x++;
+    }
+  }
+  return grid;
+}
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function gridRows(grid) {
+  const rows = grid.map(line => {
+    let html = "", run = "", style = "";
+    const flush = () => { if (run) html += style ? `<span style="${style}">${esc(run)}</span>` : esc(run); run = ""; };
+    let last = line.length - 1;
+    while (last >= 0 && line[last].c === " " && line[last].b === null) last--;
+    for (let i = 0; i <= last; i++) {
+      const c = line[i];
+      // highlighted search matches use a bright background in the console: keep text dark on it
+      const st = (c.b !== null ? `background:${PALETTE[c.b]};color:#101322;` : c.f !== null ? `color:${PALETTE[c.f]};` : "")
+               + (c.w ? "font-weight:700;" : "");
+      if (st !== style) { flush(); style = st; }
+      run += c.c;
+    }
+    flush();
+    return html;
+  });
+  while (rows.length && rows[rows.length - 1] === "") rows.pop();
+  return rows;
+}
+
+/* ---------- timing helpers ---------- */
+const clamp = v => Math.max(0, Math.min(1, v));
+const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+const appear = (t, at, d = .6, dy = 34) => { const k = ease((t - at) / d); return `opacity:${k.toFixed(3)};transform:translateY(${((1 - k) * dy).toFixed(2)}px);`; };
+const typed = (text, t, at, cps) => text.slice(0, Math.max(0, Math.floor((t - at) * cps)));
+
+/* A command block: prompt, typed command, then the recorded output at its recorded pace. */
+function block(name, t, at, cps = 28) {
+  const r = C.runs[name];
+  if (t < at) return {rows: [], done: false};
+  const cmd = typed(r.cmd, t, at, cps);
+  const enter = at + r.cmd.length / cps + .35;
+  const rows = [`<span class="prompt">❯ </span><span class="cmd">${esc(cmd)}</span>${t < enter ? '<span class="cur"></span>' : ""}`];
+  if (t >= enter) {
+    const first = r.chunks.length ? r.chunks[0][0] : 0;
+    rows.push(...gridRows(emulate(r.chunks, first + (t - enter))));
+  }
+  return {rows, done: t >= enter, enter};
+}
+
+function win(title, rows, {x, y, w, h, font, extra = ""}) {
+  return `<div class="win" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}">
+    <div class="bar"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span>${title}</span></div>
+    <div class="body mono" style="font-size:${font}px;line-height:${Math.round(font * 1.32)}px">${rows.map(r => `<div class="row">${r || " "}</div>`).join("")}</div></div>`;
+}
+/* window sized for `lines` rows and `cols` columns, centred under the headline */
+function term(t, rows, lines, cols, font, title = "PowerShell") {
+  const w = Math.max(1180, Math.round(cols * font * .6) + 68), h = 50 + 44 + lines * Math.round(font * 1.32) + 4;
+  const y = 300 + Math.max(0, (700 - h) / 2);
+  return win(title, rows, {x: (1920 - w) / 2, y: Math.round(y), w, h, font, extra: appear(t, .25, .7, 60)});
+}
+function head(t, chip, color, title, sub) {
+  return `<div class="center" style="top:52px;${appear(t, 0, .5, -18)}"><span class="chip" style="color:${color};border-color:${color}66;background:${color}14">${chip}</span></div>
+    <div class="center" style="top:112px;${appear(t, .1, .6)}"><h1>${title}</h1></div>
+    <div class="center sub" style="top:210px;${appear(t, .35, .6, 22)}">${sub}</div>`;
+}
+const note = (t, at, html, y = 1002) => `<div class="center" style="top:${y}px;font-size:30px;color:#c3cae4;${appear(t, at, .5, 16)}">${html}</div>`;
+const code = s => `<span class="mono" style="color:#5eead4">${s}</span>`;
+
+/* ---------- scenes ---------- */
+const SCENES = [
+  { dur: 6, draw(t) {
+      const cmd = "o jira PROJ-123", shown = typed(cmd, t, .4, 12);
+      const html = shown.replace(/^o/, '<span class="grad">o</span>');
+      return `<div class="center mono" style="top:330px;font-size:120px;font-weight:700">
+          <span class="prompt">❯ </span>${html}<span class="cur" style="opacity:${t < 2.3 || Math.floor(t * 2) % 2 ? 1 : 0}"></span></div>
+        <div class="center" style="top:575px;font-size:62px;font-weight:700;${appear(t, 2.0)}">One command for every
+          <span class="grad">link, script, snippet and API.</span></div>
+        <div class="center sub" style="top:700px;font-size:34px;${appear(t, 2.9)}">Opener: a key vault for your terminal that acts on what it stores.</div>`;
+  } },
+  { dur: 9, draw(t) {
+      const a = block("add", t, .7, 34), b = block("url", t, 4.0, 20);
+      const rows = [...a.rows, ...(b.rows.length ? ["", ...b.rows] : [])];
+      const bar = t > 6.2 ? `<div class="abs mono" style="left:460px;top:866px;width:1000px;height:84px;border-radius:42px;background:#eef1fb;color:#1b2140;font-size:28px;line-height:84px;text-align:center;box-shadow:0 20px 60px #000a;${appear(t, 6.2, .6, 40)}">jira.example.com/browse/<b style="color:#4f46e5">PROJ-123</b></div>` : "";
+      return head(t, "OPEN URLS", "#5eead4", "Save a URL once. Open it by name.", `${code("{0}")} is filled from what you type.`)
+        + term(t, rows, 6, 82, 32) + bar + note(t, 6.8, `${code("-r")} prints the URL. Without it, Opener opens it in your browser.`);
+  } },
+  { dur: 8, draw(t) {
+      const a = block("list", t, .5, 16);
+      return head(t, "ONE VAULT", "#8b9cff", "Links, scripts, secrets and APIs, together.", "Encrypted on your machine. Every entry has a name and a type.")
+        + term(t, a.rows, 14, 90, 28) + note(t, 2.6, "Data, JSON and TOTP values stay masked in listings.");
+  } },
+  { dur: 8, draw(t) {
+      const a = block("script", t, .5, 18);
+      let child = "";
+      if (a.done && t > a.enter + .7) {
+        const at = a.enter + .7;
+        const lines = C.scriptWindow.filter((_, i) => t > at + .35 + i * .45).map(esc);
+        child = win("deploy.ps1 · new window", lines, {x: 640, y: 560, w: 940, h: 340, font: 30, extra: appear(t, at, .5, 50)});
+      }
+      return head(t, "RUN SCRIPTS", "#fcd34d", "Run any script or app by name.", `Here ${code("deploy")} points at ${code(".\\deploy.ps1")}, and ${code("staging")} is passed to it.`)
+        + term(t, a.rows, 8, 72, 34) + child + note(t, 4.6, "On Windows the script runs in its own window.");
+  } },
+  { dur: 7, draw(t) {
+      const a = block("secret", t, .7, 14);
+      return head(t, "COPY SECRETS", "#ff9ecb", "Copy a token without ever showing it.", "It goes straight to your clipboard, not onto your screen or into shell history.")
+        + term(t, a.rows, 5, 62, 40) + note(t, 3.4, `Need it in a script? ${code("o githubtoken -r")} writes it to stdout.`);
+  } },
+  { dur: 6.5, draw(t) {
+      const a = block("totp", t, .7, 14);
+      const c = (C.runs.totp.chunks.map(x => x[1]).join("").match(/\d{6}/) || [""])[0];
+      const big = a.done && t > a.enter + .5 ? `<div class="center mono" style="top:700px;font-size:150px;font-weight:700;letter-spacing:22px;${appear(t, a.enter + .5, .7, 40)}"><span class="grad">${c}</span></div>` : "";
+      return head(t, "TOTP", "#86efac", "2FA codes without reaching for your phone.", "Store the seed once. Get the current 6-digit code by name.")
+        + win("PowerShell", a.rows, {x: 370, y: 340, w: 1180, h: 250, font: 42, extra: appear(t, .25, .7, 60)}) + big;
+  } },
+  { dur: 10, draw(t) {
+      const a = block("chain", t, .7, 12);
+      return head(t, "REST CHAINS", "#7aa2ff", "Log in, grab the token, call the API.", "One name runs both requests and passes the token from the first into the second.")
+        + term(t, a.rows, 17, 80, 26) + note(t, 4, "A local demo API, so you can see the real requests and responses.");
+  } },
+  { dur: 11.5, draw(t) {
+      const a = block("view", t, .7, 24), b = block("keyref", t, 5.2, 14);
+      // once the second command starts, scroll the first one up to make room
+      const all = [...a.rows, ...(b.rows.length ? ["", ...b.rows] : [])];
+      const rows = all.slice(Math.max(0, all.length - 17));
+      return head(t, "{{key:name}}", "#d8a0ff", "Keep a token in one place.", `Other entries point at it with ${code("{{key:apitoken}}")}, so the value is never copied around.`)
+        + term(t, rows, 17, 88, 26) + note(t, 7.4, "Rotate the token once and every call that references it picks it up.");
+  } },
+  { dur: 8, draw(t) {
+      const r = C.runs.picker, cmdAt = .5, enter = cmdAt + 1 / 4 + .4;
+      const rows = [`<span class="prompt">❯ </span><span class="cmd">${typed("o", t, cmdAt, 4)}</span>${t < enter ? '<span class="cur"></span>' : ""}`];
+      let keys = "";
+      if (t >= enter) {
+        const rt = r.chunks[0][0] + (t - enter) * 1.2;
+        rows.push(...gridRows(emulate(r.chunks, rt)));
+        const sent = r.keys.filter(k => k[0] <= rt).map(k => ({"\u001b[B": "↓", "\r": "Enter"}[k[1]] || k[1]));
+        keys = `<div class="abs mono" style="right:330px;top:860px;display:flex;gap:10px">${sent.map(k => `<span style="padding:6px 18px;border-radius:10px;background:#222842;border:1px solid #ffffff30;border-bottom-width:4px;font-size:30px">${k}</span>`).join("")}</div>`;
+      }
+      return head(t, "PICKER", "#5eead4", `Forgot the name? Just type ${code("o")}.`, "Arrow keys or type to search, then Enter runs it.")
+        + term(t, rows, 14, 62, 34) + keys;
+  } },
+  { dur: 7, draw(t) {
+      const cmd = "o llms", enter = .6 + cmd.length / 12 + .35;
+      const rows = [`<span class="prompt">❯ </span><span class="cmd">${typed(cmd, t, .6, 12)}</span>${t < enter ? '<span class="cur"></span>' : ""}`];
+      if (t >= enter) {
+        const lines = C.llms.map(l => esc(l).replace(/^(#+ .*)$/, '<span style="color:#8b9cff;font-weight:700">$1</span>'));
+        // reveal the top of the real output
+        rows.push(...lines.slice(0, Math.min(17, Math.ceil((t - enter) * 14))));
+      }
+      return head(t, "AI AGENTS", "#fcd34d", "Your coding agent can use it too.", `${code("o llms")} prints the agent guide for the installed version.`)
+        + term(t, rows, 18, 102, 28);
+  } },
+  { dur: 8, draw(t) {
+      const cmd = (label, text, y, at) => `<div class="abs" style="left:260px;top:${y}px;width:1400px;height:92px;border-radius:16px;background:#141829;border:1px solid #ffffff1f;display:flex;align-items:center;${appear(t, at)}">
+        <span style="width:250px;padding-left:34px;font-size:25px;color:#8d96b4">${label}</span><span class="mono" style="font-size:26px;white-space:nowrap"><span class="prompt">❯ </span>${text}</span></div>`;
+      return `<div class="center" style="top:90px;font-size:150px;font-weight:800;letter-spacing:-4px;${appear(t, .1)}"><span class="grad">Opener</span></div>
+        <div class="center" style="top:300px;font-size:44px;${appear(t, .4)}">One command for every link, script, snippet and API.</div>`
+        + cmd("Windows", "irm https://chkrishna2001.github.io/openertool/install.ps1 | iex", 430, .9)
+        + cmd("macOS · Linux", "curl -fsSL https://chkrishna2001.github.io/openertool/install.sh | sh", 544, 1.1)
+        + cmd(".NET tool", "dotnet tool install --global com.chirravuris.opener", 658, 1.3)
+        + `<div class="center mono" style="top:850px;font-size:52px;font-weight:700;${appear(t, 1.9)}">github.com/chkrishna2001/openertool</div>`;
+  } },
+];
+
+let start = 0;
+for (const s of SCENES) { s.start = start; start += s.dur; }
+window.DURATION = start;
+
+let last = "";
+/* draw the frame at time t; returns false when nothing changed since the previous call */
+window.render = function (t) {
+  let i = SCENES.findIndex(s => t < s.start + s.dur);
+  if (i < 0) i = SCENES.length - 1;
+  const s = SCENES[i], local = t - s.start;
+  const out = i < SCENES.length - 1 ? ease((local - (s.dur - .4)) / .4) : 0;
+  const bar = `<div class="abs" style="left:0;top:1072px;height:8px;width:${Math.round(1920 * t / window.DURATION)}px;background:linear-gradient(90deg,#5eead4,#8b9cff,#d8a0ff)"></div>`;
+  const html = `<div class="abs" style="inset:0;opacity:${(1 - out).toFixed(3)};transform:scale(${(1 + out * .025).toFixed(4)})">${s.draw(local)}</div>${bar}`;
+  if (html === last) return false;
+  last = html;
+  document.getElementById("stage").innerHTML = html;
+  return true;
+};
+
+/* opened in a normal browser: play in real time (?t=12 freezes a frame) */
+if (!navigator.webdriver && !location.search.includes("render")) {
+  const fixed = new URLSearchParams(location.search).get("t");
+  const t0 = performance.now();
+  const tick = () => { window.render(fixed !== null ? +fixed : ((performance.now() - t0) / 1000) % window.DURATION); requestAnimationFrame(tick); };
+  tick();
+}
+</script>
+</body>
+</html>
