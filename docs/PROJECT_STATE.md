@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-25 by "vault path, exit codes, installers"
+Last updated 2026-12-25 by "merge launch material, README demo"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -19,9 +19,11 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 - Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published.
+- Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
 
 ## In progress
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
+- Launch posts drafted, unpublished: `docs/posts/devto.md`, `docs/posts/medium.md`. Their image links need `main` pushed; the user checks the first-person voice before publishing.
 
 ## Remaining
 - Release 1.7.0 with the `[Unreleased]` fixes (breaking exit-code change); update the version line in `llms.txt`. Installers reach users only when the docs site is redeployed.
@@ -32,8 +34,8 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Fixed the CWD-relative vault path, exit codes/stderr and both installers (not released). Unit tests pass on net8.0 and net10.0; Linux integration test passes; installers tested offline with stubbed downloads.
-- Launch posts and demo clips are on branch `claude/launch-material` (not merged). Video source committed in `5a1081f`.
+- Fixed the CWD-relative vault path, exit codes/stderr, both installers and the doubled copy message (not released); Linux integration test passed.
+- Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; a narrated version is in progress in its own session.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
