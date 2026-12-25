@@ -126,6 +126,28 @@ o add appsettings '{"retries":3,"region":"eu"}' -t JsonData
 o appsettings -r
 ```
 
+## API keys for you and your AI agent
+
+Every tool wants a key now: OpenAI, Anthropic, GitHub, dev.to. Instead of leaving them in `.env` files, shell profiles or chat messages, store each one once:
+
+```bash
+read -rs K; printf %s "$K" | o add openai-key --from-file -; unset K
+read -rs K; printf %s "$K" | o add anthropic-key --from-file -; unset K
+```
+
+Then use it by name, without printing it:
+
+```bash
+OPENAI_API_KEY="$(o openai-key -r)" python app.py
+ANTHROPIC_API_KEY="$(o anthropic-key -r)" python app.py
+```
+
+```powershell
+$env:OPENAI_API_KEY = o openai-key -r; python app.py
+```
+
+Your AI agent can use your API keys the same way: tell it the key's name, not its value. It can still read any key under your account, so use keys with limited scope and spending caps.
+
 ## Also a secret store and a TOTP generator
 
 The vault file is encrypted: DPAPI on Windows, a machine key on macOS and Linux, or AES-256-GCM with a password in portable mode.

@@ -72,6 +72,28 @@ Convenience has a price, and you should know it before you move in. In the defau
 
 If you work on more than one machine, you can sync the encrypted file through a git repository you own, after switching to password-based encryption so the other machine can read it. Git sees ciphertext and nothing else. For the day something goes wrong, one command takes a timestamped backup, and another exports your keys to a password-protected file you can import elsewhere.
 
+## API keys for you and your AI agent
+
+Every tool wants a key now: OpenAI, Anthropic, GitHub, dev.to. Instead of leaving them in `.env` files, shell profiles or chat messages, store each one once:
+
+```bash
+read -rs K; printf %s "$K" | o add openai-key --from-file -; unset K
+read -rs K; printf %s "$K" | o add anthropic-key --from-file -; unset K
+```
+
+Then use it by name, without printing it:
+
+```bash
+OPENAI_API_KEY="$(o openai-key -r)" python app.py
+ANTHROPIC_API_KEY="$(o anthropic-key -r)" python app.py
+```
+
+```powershell
+$env:OPENAI_API_KEY = o openai-key -r; python app.py
+```
+
+Your AI agent can use your API keys the same way: tell it the key's name, not its value. It can still read any key under your account, so use keys with limited scope and spending caps.
+
 ## A new kind of user
 
 There is one more reader of your private map now: the AI agent working in your terminal. It also needs to know where things are, and it should not be pasting your tokens into a chat to find out.
