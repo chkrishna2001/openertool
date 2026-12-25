@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-25 by "merge launch material, README demo"
+Last updated 2026-12-25 by "release 1.7.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -26,11 +26,9 @@ Last updated 2026-12-25 by "merge launch material, README demo"
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
 ## Remaining
-- Release 1.7.0 with the `[Unreleased]` fixes (breaking exit-code change); update the version line in `llms.txt`. Installers reach users only when the docs site is redeployed.
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
-- Re-record the product video: it shows the old doubled copy message (fixed, unreleased).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
@@ -38,14 +36,15 @@ Last updated 2026-12-25 by "merge launch material, README demo"
 - Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
 - API keys section: on dev.to and as a comment on the AI Lounge launch; only Medium is left, pasted by hand above "A new kind of user" (`docs/posts/medium-keys-paste.html`, untracked).
-- Fixed the CWD-relative vault path, exit codes/stderr, both installers and the doubled copy message (not released); Linux integration test passed.
-- Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; a narrated version is in progress in its own session.
+- Released 1.7.0 (tag `v1.7.0` = `62811d3`): vault path, exit codes/stderr, installers with checksum check, doubled copy message. GitHub release and docs site verified live; NuGet push succeeded.
+- Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; both videos were re-recorded from `main` (`d566dc0`).
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
+- Tag the release commit by hash and check that a run starts: a `[skip ci]` HEAD (another session committed mid-release) silently skips the tag build.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
