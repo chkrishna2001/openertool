@@ -1,11 +1,10 @@
 ---
 title: "o jira PROJ-123: one command for every link, script, snippet and API you use daily"
-published: false
+published: true
 description: "Opener is an open-source CLI that stores your links, scripts, snippets, REST calls and secrets in an encrypted file, and acts on them by name."
 tags: cli, productivity, opensource, dotnet
 cover_image: https://raw.githubusercontent.com/chkrishna2001/openertool/main/assets/demo.png
 ---
-{% raw %}
 I kept the same things in too many places: ticket URLs in bookmarks, deploy commands in a notes file, API calls in an HTTP client, tokens in a password manager. So I built [Opener](https://github.com/chkrishna2001/openertool): you store a thing once under a name, and `o <name>` does the right thing with it.
 
 ```bash
@@ -14,7 +13,7 @@ o jira PROJ-123          # opens the ticket in your browser
 o jira PROJ-123 -r       # prints the URL instead
 ```
 
-![Opener demo](https://raw.githubusercontent.com/chkrishna2001/openertool/main/assets/demo.gif)
+{% youtube nIbrgfqzYws %}
 
 The release builds are native binaries for Windows, macOS and Linux, and it is MIT licensed.
 
@@ -118,6 +117,15 @@ o standup -r                                 # preview the event
 
 Without `-r`, the default `system` provider opens a draft in your mail client, or an `.ics` file in your calendar app. SMTP and Microsoft Graph are also available for email, and Graph for calendar events.
 
+## Whole JSON documents
+
+A `JsonData` key keeps a JSON value as it is, and masks it in the list:
+
+```bash
+o add appsettings '{"retries":3,"region":"eu"}' -t JsonData
+o appsettings -r
+```
+
 ## Also a secret store and a TOTP generator
 
 The vault file is encrypted: DPAPI on Windows, a machine key on macOS and Linux, or AES-256-GCM with a password in portable mode.
@@ -153,6 +161,13 @@ o sync pull          # backs up the current vault first
 o backup             # timestamped snapshot
 ```
 
+To move keys without git, export a password-encrypted file and import it elsewhere. Importing updates keys with the same name. A password typed like this lands in your shell history, so choose how you run it.
+
+```bash
+o export vault-export.dat --password demo-only-password
+o import vault-export.dat --password demo-only-password
+```
+
 A vault in the default mode is tied to the machine that wrote it. To open it on a second machine, switch to portable (password) mode first; see the [README](https://github.com/chkrishna2001/openertool#readme).
 
 ## If you use AI coding agents
@@ -170,4 +185,3 @@ This prints agent instructions that ship inside the binary: which commands are s
 - [One short clip per feature](https://github.com/chkrishna2001/openertool/tree/main/assets/demo)
 
 It is a young project, so I'd like to hear what breaks or what's missing: [open an issue](https://github.com/chkrishna2001/openertool/issues). What is the first thing you would put behind a one-word command?
-{% endraw %}

@@ -34,7 +34,7 @@ o jira PROJ-123
 
 Your browser opens on it. No tab, no autocomplete, no guessing.
 
-![Opener demo](https://raw.githubusercontent.com/chkrishna2001/openertool/main/assets/demo.gif)
+https://youtu.be/nIbrgfqzYws
 
 ## The name matters more than the storage
 
@@ -68,7 +68,7 @@ o demo-2fa -r
 
 Convenience has a price, and you should know it before you move in. In the default mode, anything running under your user account can ask `o` for your keys. And if you keep a password and its 2FA seed in the same vault, you have folded two locks into one. I would keep the codes for internal tools there, not the ones for your main email.
 
-If you work on more than one machine, you can sync the encrypted file through a git repository you own, after switching to password-based encryption so the other machine can read it. Git sees ciphertext and nothing else.
+If you work on more than one machine, you can sync the encrypted file through a git repository you own, after switching to password-based encryption so the other machine can read it. Git sees ciphertext and nothing else. For the day something goes wrong, one command takes a timestamped backup, and another exports your keys to a password-protected file you can import elsewhere.
 
 ## A new kind of user
 
