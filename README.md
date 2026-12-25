@@ -6,10 +6,6 @@
 
 Think of it as a secure key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
 
-![o storing a link, a snippet and an API call, then running each by name](assets/demo.gif)
-
-More short clips, one per feature: [assets/demo](assets/demo/README.md).
-
 **Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
 
 ## 🌍 Cross-Platform Support
