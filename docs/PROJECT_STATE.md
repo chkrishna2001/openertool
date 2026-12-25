@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-25 by "review of external test report"
+Last updated 2026-12-25 by "launch material: demo and post drafts"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -18,9 +18,11 @@ Last updated 2026-12-25 by "review of external test report"
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
+- Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
 
 ## In progress
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
+- Launch posts drafted, unpublished: `docs/posts/devto.md`, `docs/posts/medium.md`. Their image links need `main` pushed; the user checks the first-person voice before publishing.
 
 ## Remaining
 - Default vault path can be relative to the CWD: `GetDataFilePath` calls `GetFolderPath(LocalApplicationData)`, which returns "" when the folder is missing (e.g. `~/.local/share` on a fresh or headless Linux). Use a non-empty per-user path and cover it with a test.
@@ -31,7 +33,7 @@ Last updated 2026-12-25 by "review of external test report"
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
-- Checked an outside test report against the code (no code changes): vault-path and installer API findings hold (from reading code, not rerun); `SHA256SUMS` is already published; GitHub repo has no description or topics and Discussions are off.
+- Wrote the two launch drafts and the new demo (branch `claude/launch-material`); ran every command in both drafts in a sandbox against a 1.6.0 build. Install-script one-liners are linked, not shown, since they were not run.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.

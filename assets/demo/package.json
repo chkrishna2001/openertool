@@ -1,0 +1,13 @@
+{
+  "name": "opener-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@lydell/node-pty": "^1.2.0-beta.19",
+    "@napi-rs/canvas": "^1.2.1",
+    "@xterm/headless": "^6.0.0"
+  }
+}
