@@ -450,9 +450,7 @@ public class ActionService : IActionService
 
     private static void WriteCopyConfirmation(string label)
     {
-        var message = $"{label} copied to clipboard!";
-        AnsiConsole.MarkupLine($"[green]{message}[/]");
-        Console.WriteLine(message);
+        Console.WriteLine($"{label} copied to clipboard!");
     }
 
     private async Task HandleRest(OKey key, string[] args)

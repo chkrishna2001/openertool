@@ -28,7 +28,7 @@ Last updated 2026-12-25 by "vault path, exit codes, installers"
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
-- Copy confirmation prints twice (`ActionService.WriteCopyConfirmation`); fix, then re-record the video.
+- Re-record the product video: it shows the old doubled copy message (fixed, unreleased).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session

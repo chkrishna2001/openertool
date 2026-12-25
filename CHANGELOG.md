@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The vault is no longer created in the current directory when the user data folder (`~/.local/share` on Linux) does not exist. If yours is missing keys, look for `Opener/opener.dat` under the folders you ran `o` from and copy it to `~/.local/share/Opener/`.
 - The install scripts no longer call the rate-limited GitHub API, and they check the download against `SHA256SUMS`.
 - A failed clipboard copy no longer reports that the value was copied.
+- The "copied to clipboard" message is printed once instead of twice.
 
 ## [1.6.0] - 2026-12-24
 
