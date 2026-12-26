@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-26 by "vault restore question"
+Last updated 2026-12-26 by "Rest URL encoding and key trail"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -15,6 +15,7 @@ Last updated 2026-12-26 by "vault restore question"
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
+- A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
@@ -29,11 +30,11 @@ Last updated 2026-12-26 by "vault restore question"
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
-- Rest: encode CLI args placed in a URL (see gotchas).
-- On any failed run, name every vault key used along the chain (not just Rest 401), never values; track it in the shared resolver, and consider scripts that call `o` again (first raised by Nik K on the AI Lounge launch).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
+
+- Unreleased on `main`: typed Rest URL args are encoded (`5b50e01`, breaking for `owner/repo` in one placeholder) and failed runs name the keys used. 198 tests pass on net8.0 and net10.0; both tried in a sandbox vault. Not pushed.
 
 - Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
@@ -50,7 +51,7 @@ Last updated 2026-12-26 by "vault restore question"
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
-- Rest URL args are inserted unencoded (seen on 1.6.0): an arg with `../` or `#` can change the path or drop a fixed query such as `?fields=`. A stored Rest key does not limit what a caller can request.
+- Typed Rest URL args are percent-encoded in path and query (not stored aliases or defaults; `= : , @` stay readable); host-part values reject `/ \ ? # @`. This is not a sandbox: the same account can still read or change the entry. 1.7.0 and earlier insert args as typed.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.

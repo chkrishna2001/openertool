@@ -78,6 +78,33 @@ public sealed class ExitCodeTests : IDisposable
     }
 
     [Fact]
+    public void FailedRun_NamesTheKeysUsed_ButNotTheirValues()
+    {
+        Run("add", "api-token", "s3cr3t-value");
+        // Port 9 has no listener, so the request fails.
+        Run("add", "ticket", """{"url":"http://127.0.0.1:9/{0}","headers":{"Authorization":"Bearer {{key:api-token}}"}}""", "-t", "Rest");
+
+        var (code, stdout, stderr) = Run("ticket", "PROJ-1");
+
+        Assert.NotEqual(0, code);
+        Assert.Contains("Keys used: ticket -> api-token", stderr);
+        Assert.DoesNotContain("s3cr3t-value", stdout + stderr);
+    }
+
+    [Fact]
+    public void SuccessfulRun_PrintsNoKeyList()
+    {
+        Run("add", "api-token", "s3cr3t-value");
+        Run("add", "line", "token={{key:api-token}}", "-t", "Template");
+
+        var (code, stdout, stderr) = Run("line", "-r");
+
+        Assert.Equal(0, code);
+        Assert.Equal("token=s3cr3t-value", stdout.Trim());
+        Assert.DoesNotContain("Keys used", stderr);
+    }
+
+    [Fact]
     public void DefaultDataRoot_IsAbsolute() =>
         Assert.True(Path.IsPathFullyQualified(ConfigService.GetDefaultDataRoot()));
 }

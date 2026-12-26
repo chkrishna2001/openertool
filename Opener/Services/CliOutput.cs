@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using Spectre.Console;
 
 namespace Opener.Services;
@@ -23,10 +25,19 @@ public static class CliOutput
         Out = new AnsiConsoleOutput(Console.Error)
     });
 
+    private static readonly AsyncLocal<StrongBox<bool>?> _run = new();
+
+    /// <summary>
+    /// The returned box turns true if an error is reported from here on in the same async flow.
+    /// <see cref="Failed"/> cannot tell one run from another.
+    /// </summary>
+    public static StrongBox<bool> TrackFailures() => _run.Value = new StrongBox<bool>();
+
     /// <summary>Reports an error. <paramref name="markup"/> is Spectre markup: escape any variable text.</summary>
     public static void Fail(IAnsiConsole console, string markup)
     {
         _failed = true;
+        if (_run.Value is { } run) run.Value = true;
         (_stdErr ?? console).MarkupLine(markup);
     }
 

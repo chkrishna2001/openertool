@@ -29,6 +29,9 @@ Written for Opener 1.7.0 (`o --version`). `o llms` prints this file for the inst
   fail the command.
 - **`Rest` URL arguments** are percent-encoded after 1.7.0, so pass them unencoded; one
   argument cannot span several path segments. 1.7.0 and earlier insert them as typed.
+- **Expired or wrong credential:** after 1.7.0 a failed run ends with `Keys used: ticket ->
+  jira-token` on stderr. Ask the user to update that key themselves; never ask them to paste
+  the secret into the chat.
 - **Messages can contain ANSI colour codes,** even when piped.
 - **Tables wrap long key names** over several lines. Search with a shorter substring if a name
   looks cut off.

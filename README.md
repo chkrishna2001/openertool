@@ -265,6 +265,9 @@ as typed, and stored aliases and default params are never encoded.
 It is off by default so XML tags and literal braces stay as written; with it on, a tag such as
 `<user>` counts as a placeholder.
 
+**When a run fails,** the last line on stderr names the keys it read, never their values, such
+as `Keys used: ticket -> jira-token`, so you know which one to check or refresh.
+
 **What gets substituted where:** `{{key:name}}` and `{{varName}}` work in `url`, `headers`,
 and `body`, with or without `params`. Every value is inserted exactly as-is and never
 re-scanned: a token containing `{0}` or `<x>` reaches the server unchanged, and a response

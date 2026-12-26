@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A failed run ends with the names of the vault keys it read on stderr (`Keys used: ticket -> jira-token`), never their values.
+
 ### Changed
 - **Breaking:** `Rest` URL arguments are percent-encoded in the path and query, so an argument can no longer add path segments, parameters or a fragment. Pass `owner` and `repo` as two placeholders, not as `owner/repo` in one, and do not encode values yourself. Stored aliases and default params are inserted as before.
 - `Rest`: an argument used in the host part of a URL may not contain `/ \ ? # @`, and `.` or `..` are refused in the path.

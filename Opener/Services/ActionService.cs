@@ -11,6 +11,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Opener.Commands;
 using Opener.Models;
@@ -91,7 +92,34 @@ public class ActionService : IActionService
         _httpRequestSender = httpRequestSender ?? new SystemHttpRequestSender();
     }
 
+    /// <summary>Names (never values) of the vault keys read by the current run, the called key first.</summary>
+    private static readonly AsyncLocal<List<string>?> KeysUsed = new();
+
     public async Task ExecuteAsync(OKey key, string[] args, bool returnValue = false, bool forceCopy = false, bool elevated = false)
+    {
+        var used = KeysUsed.Value = new List<string> { key.Key };
+        var failed = CliOutput.TrackFailures();
+        try
+        {
+            await RunAsync(key, args, returnValue, forceCopy, elevated);
+        }
+        catch
+        {
+            failed.Value = true;
+            throw;
+        }
+        finally
+        {
+            if (failed.Value)
+            {
+                // After the error, so a person or agent knows which stored key to look at.
+                var trail = used.Count == 1 ? used[0] : $"{used[0]} -> {string.Join(", ", used.Skip(1))}";
+                CliOutput.Warn(AnsiConsole.Console, $"Keys used: {Markup.Escape(trail)}");
+            }
+        }
+    }
+
+    private async Task RunAsync(OKey key, string[] args, bool returnValue, bool forceCopy, bool elevated)
     {
         switch (key.KeyType)
         {
@@ -695,6 +723,11 @@ public class ActionService : IActionService
         {
             warnings.Add($"Could not resolve '{{{{key:{name}}}}}' - no key named '{name}' found.");
             return null;
+        }
+
+        if (KeysUsed.Value is { } used && !used.Contains(referenced.Key))
+        {
+            used.Add(referenced.Key);
         }
 
         return referenced.Value;
