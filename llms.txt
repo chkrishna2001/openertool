@@ -27,6 +27,8 @@ Written for Opener 1.7.0 (`o --version`). `o llms` prints this file for the inst
   check `o --version`. A `Rest` request that gets an error status also exits non-zero; its
   response body is still on stdout. Unresolved placeholder and `{{key:name}}` warnings do not
   fail the command.
+- **`Rest` URL arguments** are percent-encoded after 1.7.0, so pass them unencoded; one
+  argument cannot span several path segments. 1.7.0 and earlier insert them as typed.
 - **Messages can contain ANSI colour codes,** even when piped.
 - **Tables wrap long key names** over several lines. Search with a shorter substring if a name
   looks cut off.

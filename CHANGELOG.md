@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Breaking:** `Rest` URL arguments are percent-encoded in the path and query, so an argument can no longer add path segments, parameters or a fragment. Pass `owner` and `repo` as two placeholders, not as `owner/repo` in one, and do not encode values yourself. Stored aliases and default params are inserted as before.
+- `Rest`: an argument used in the host part of a URL may not contain `/ \ ? # @`, and `.` or `..` are refused in the path.
+
 ## [1.7.0] - 2026-12-25
 
 ### Changed

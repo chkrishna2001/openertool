@@ -91,7 +91,8 @@ public static class UrlTemplateResolver
         Func<string, string?>? resolveDoubleBrace,
         PlaceholderValues? shared = null,
         Func<string, string>? escape = null,
-        bool isBody = false)
+        bool isBody = false,
+        bool isUrl = false)
     {
         var result = new UrlTemplateResolutionResult { Value = template ?? string.Empty };
         if (string.IsNullOrEmpty(result.Value))
@@ -111,7 +112,8 @@ public static class UrlTemplateResolver
             : null;
 
         // Evaluator, not a replacement string: values are inserted verbatim ($1 etc. are not group references).
-        result.Value = regex.Replace(result.Value, m =>
+        var text = result.Value;
+        result.Value = regex.Replace(text, m =>
         {
             if (m.Groups["inner"].Success)
             {
@@ -119,10 +121,63 @@ public static class UrlTemplateResolver
             }
 
             var value = values?.Lookup(m);
-            return value == null ? m.Value : escape?.Invoke(value) ?? value;
+            if (value == null)
+            {
+                return m.Value;
+            }
+
+            if (isUrl && values!.IsTyped(m))
+            {
+                return UrlValue(text.Substring(0, m.Index), value);
+            }
+
+            return escape?.Invoke(value) ?? value;
         });
 
         return result;
+    }
+
+    private static readonly Regex AnyTokenRegex = new(@"\{\{[^{}]*\}\}|\{\d+\}|<[a-zA-Z][a-zA-Z0-9_-]*>", RegexOptions.Compiled);
+
+    /// <summary>
+    /// A value typed on the command line, placed into a URL after <paramref name="before"/> (the
+    /// URL as written in the key). In the path, query or fragment it is percent-encoded, so it
+    /// cannot add segments or parameters. In the host part it must not contain anything that ends
+    /// the host. A URL that starts with the placeholder takes its base URL from the caller.
+    /// </summary>
+    private static string UrlValue(string before, string value)
+    {
+        if (before.Length == 0)
+        {
+            return value;
+        }
+
+        var literal = AnyTokenRegex.Replace(before, "x");
+        var scheme = literal.IndexOf("://", StringComparison.Ordinal);
+        var afterScheme = scheme < 0 ? literal : literal.Substring(scheme + 3);
+
+        if (afterScheme.IndexOfAny(new[] { '/', '?', '#' }) < 0)
+        {
+            if (value.IndexOfAny(new[] { '/', '\\', '?', '#', '@' }) >= 0)
+            {
+                throw new ArgumentException($"'{value}' cannot be used in the host part of the URL.");
+            }
+
+            return value;
+        }
+
+        // Encoding leaves dots alone, and the URL parser would follow them up the path.
+        if ((value == "." || value == "..") && afterScheme.IndexOfAny(new[] { '?', '#' }) < 0)
+        {
+            throw new ArgumentException($"'{value}' cannot be used in the URL path.");
+        }
+
+        // These cannot end a path segment or start a new parameter, so they stay readable.
+        return Uri.EscapeDataString(value)
+            .Replace("%3D", "=")
+            .Replace("%3A", ":")
+            .Replace("%2C", ",")
+            .Replace("%40", "@");
     }
 
     /// <summary>
@@ -191,8 +246,11 @@ public static class UrlTemplateResolver
         return new ActionService.LocalCommand(resolved, passThrough.ToArray(), true, warnings);
     }
 
-    internal sealed record PlaceholderValues(Dictionary<int, string> Indexed, Dictionary<string, string> Named)
+    internal sealed record PlaceholderValues(Dictionary<int, string> Indexed, Dictionary<string, string> Named, HashSet<string> TypedNames)
     {
+        /// <summary>True when the value came from the command line, not from a stored alias or default.</summary>
+        public bool IsTyped(Match m) => m.Groups["index"].Success || TypedNames.Contains(m.Groups["name"].Value);
+
         public string? Lookup(Match m)
         {
             if (m.Groups["index"].Success)
@@ -215,6 +273,7 @@ public static class UrlTemplateResolver
     {
         var indexedValues = new Dictionary<int, string>();
         var namedValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var typedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // "a=b" is a named value only if there is an <a> to take it; otherwise (base64
         // padding, query strings) it is an ordinary positional arg.
         var names = new HashSet<string>(
@@ -259,15 +318,24 @@ public static class UrlTemplateResolver
             var defaults = MergeDefaults(globalDefaults, keyDefaults);
             var positionalIndex = consumed;
 
+            void Take(string placeholder, string typed)
+            {
+                namedValues[placeholder] = ResolveAlias(aliases, placeholder, typed);
+                if (!aliases.TryGetValue(placeholder, out var map) || !map.ContainsKey(typed))
+                {
+                    typedNames.Add(placeholder);
+                }
+            }
+
             foreach (var placeholder in placeholderOrder)
             {
                 if (namedArgs.TryGetValue(placeholder, out var explicitValue))
                 {
-                    namedValues[placeholder] = ResolveAlias(aliases, placeholder, explicitValue);
+                    Take(placeholder, explicitValue);
                 }
                 else if (positionalIndex < positionalArgs.Count)
                 {
-                    namedValues[placeholder] = ResolveAlias(aliases, placeholder, positionalArgs[positionalIndex++]);
+                    Take(placeholder, positionalArgs[positionalIndex++]);
                 }
                 else if (defaults.TryGetValue(placeholder, out var defaultValue))
                 {
@@ -285,7 +353,7 @@ public static class UrlTemplateResolver
             }
         }
 
-        return new PlaceholderValues(indexedValues, namedValues);
+        return new PlaceholderValues(indexedValues, namedValues, typedNames);
     }
 
     private static (Dictionary<string, string> Named, List<string> Positional) SplitArgs(string[]? args, HashSet<string>? names = null)

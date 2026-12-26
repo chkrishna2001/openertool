@@ -255,7 +255,13 @@ o create-user acme req-7 name=Sam
 Arguments are assigned once for the whole request (url, headers, body, every step): `{N}`
 takes positional argument N, then each `<name>` takes `name=value`, the next unused positional
 argument, or a default param. In the body, values are escaped to match the `Content-Type`
-(JSON, the default; XML; or form-urlencoded). URL and header values are inserted as typed.
+(JSON, the default; XML; or form-urlencoded). Header values are inserted as typed.
+
+In the URL's path and query, what you type is percent-encoded, so `o get-user 'a/b?c'` cannot
+add path segments or parameters (`.` and `..` are refused in the path). A typed value in the
+host part may not contain `/ \ ? # @`. A URL that starts with a placeholder takes your base URL
+as typed, and stored aliases and default params are never encoded.
+
 It is off by default so XML tags and literal braces stay as written; with it on, a tag such as
 `<user>` counts as a placeholder.
 

@@ -882,7 +882,7 @@ o ff -private     # port 9339, plus -private</code></pre>
     }
   ]
 }</code></pre>
-            <p><code>url</code> always takes <code>{0}</code> and <code>&lt;name&gt;</code> arguments. Add <code>"params": true</code> to a request (or next to <code>steps</code>, for all of them) to fill them in <code>headers</code> and <code>body</code> too. Arguments are assigned once for the whole request, and body values are escaped to match the <code>Content-Type</code> (JSON by default, XML or form-urlencoded). It is off by default so XML tags stay as written.</p>
+            <p><code>url</code> always takes <code>{0}</code> and <code>&lt;name&gt;</code> arguments. Add <code>"params": true</code> to a request (or next to <code>steps</code>, for all of them) to fill them in <code>headers</code> and <code>body</code> too. Arguments are assigned once for the whole request, and body values are escaped to match the <code>Content-Type</code> (JSON by default, XML or form-urlencoded). It is off by default so XML tags stay as written. In the URL's path and query, typed values are percent-encoded; stored aliases and default params are not.</p>
             <pre><code>{
   "url": "https://api.example.com/{0}/users",
   "method": "POST",

@@ -486,7 +486,7 @@ public class ActionService : IActionService
                 var step = steps[i];
                 var stepLabel = steps.Count > 1 ? $"({i + 1}/{steps.Count}) " : string.Empty;
 
-                var resolved = ResolveRestText(step.Url, args, conf, key, vars, vaultKeys, placeholders: true, argValues);
+                var resolved = ResolveRestText(step.Url, args, conf, key, vars, vaultKeys, placeholders: true, argValues, isUrl: true);
                 WriteWarnings(resolved.Warnings);
 
                 var url = resolved.Value;
@@ -653,7 +653,8 @@ public class ActionService : IActionService
         bool placeholders,
         UrlTemplateResolver.PlaceholderValues? argValues = null,
         Func<string, string>? escape = null,
-        bool isBody = false)
+        bool isBody = false,
+        bool isUrl = false)
     {
         var warnings = new List<string>();
         var resolved = UrlTemplateResolver.ResolveSinglePass(
@@ -675,7 +676,8 @@ public class ActionService : IActionService
             },
             argValues,
             escape,
-            isBody);
+            isBody,
+            isUrl);
 
         resolved.Warnings.AddRange(warnings);
         return resolved;

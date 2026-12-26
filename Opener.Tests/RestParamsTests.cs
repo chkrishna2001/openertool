@@ -105,6 +105,51 @@ public class RestParamsTests
     }
 
     [Theory]
+    [InlineData("https://h/u/{0}?f=a", "1/../../x#", "https://h/u/1%2F..%2F..%2Fx%23?f=a")]
+    [InlineData("https://h/u/<id>?f=a", "1?f=all&x=", "https://h/u/1%3Ff=all%26x=?f=a")]
+    [InlineData("https://h/s?q={0}", "a&b", "https://h/s?q=a%26b")]
+    [InlineData("https://<env>.h/u", "dev", "https://dev.h/u")]
+    [InlineData("http://<server>/u", "localhost:8080", "http://localhost:8080/u")]
+    [InlineData("{0}/u", "https://h/base", "https://h/base/u")]
+    public async Task Url_EncodesTypedValues_OutsideTheHost(string url, string arg, string expected)
+    {
+        var sent = Assert.Single(await Run($$"""{"url":"{{url}}"}""", arg));
+
+        Assert.Equal(expected, sent.Url);
+    }
+
+    [Theory]
+    [InlineData("https://h/u/{0}/x", "..")]
+    [InlineData("https://<env>.h/u", "evil.test/")]
+    [InlineData("https://<env>.h/u", "a@evil.test")]
+    public async Task Url_RefusesValuesThatWouldMoveTheRequest(string url, string arg)
+    {
+        Assert.Empty(await Run($$"""{"url":"{{url}}"}""", arg));
+    }
+
+    [Fact]
+    public async Task Url_DefaultsAndAliasesFromTheKey_AreNotEncoded()
+    {
+        var sent = new List<string>();
+        var sender = new Mock<IHttpRequestSender>();
+        sender.Setup(s => s.SendAsync(It.IsAny<HttpRequestMessage>()))
+            .Callback<HttpRequestMessage>(r => sent.Add(r.RequestUri!.ToString()))
+            .ReturnsAsync(new HttpCallResult(200, true, "{}"));
+        var key = new OKey
+        {
+            Key = "api",
+            KeyType = OKeyType.Rest,
+            Value = """{"url":"https://h/<p>/<q>"}""",
+            UrlAliases = new() { ["p"] = new() { ["short"] = "a/b" } },
+            DefaultParams = new() { ["q"] = "c/d" }
+        };
+
+        await new ActionService(httpRequestSender: sender.Object).ExecuteAsync(key, new[] { "short" });
+
+        Assert.Equal("https://h/a/b/c/d", Assert.Single(sent));
+    }
+
+    [Theory]
     [InlineData("@someone")]
     [InlineData("@no/such/file")]
     public async Task ArgStartingWithAt_ReachesKeyAsTyped(string arg)
