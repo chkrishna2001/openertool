@@ -34,7 +34,7 @@ Last updated 2026-12-26 by "Rest URL encoding and key trail"
 
 ## Last session
 
-- Unreleased on `main`: typed Rest URL args are encoded (`5b50e01`, breaking for `owner/repo` in one placeholder) and failed runs name the keys used. 198 tests pass on net8.0 and net10.0; both tried in a sandbox vault. Not pushed.
+- Unreleased on `main`: typed Rest URL args are encoded (`5b50e01`, breaking for `owner/repo` in one placeholder) and failed runs name the keys used. 198 tests pass on net8.0 and net10.0; both tried in a sandbox vault. Pushed, not released.
 
 - Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
