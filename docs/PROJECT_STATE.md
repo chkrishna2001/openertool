@@ -29,6 +29,8 @@ Last updated 2026-12-26 by "vault restore question"
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
+- Rest: encode CLI args placed in a URL (see gotchas).
+- Rest: a 401 should name the `{{key:}}` to refresh, never its value (suggested by Nik K on the AI Lounge launch).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
