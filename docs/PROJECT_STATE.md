@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-26 by "Rest URL encoding and key trail"
+Last updated 2026-12-26 by "release 1.8.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -34,7 +34,7 @@ Last updated 2026-12-26 by "Rest URL encoding and key trail"
 
 ## Last session
 
-- Unreleased on `main`: typed Rest URL args are encoded (`5b50e01`, breaking for `owner/repo` in one placeholder) and failed runs name the keys used. 198 tests pass on net8.0 and net10.0; both tried in a sandbox vault. Pushed, not released.
+- Released 1.8.0 (tag `v1.8.0` = `4093963`): typed Rest URL args are encoded (breaking for `owner/repo` in one placeholder) and failed runs name the keys used. All release jobs passed; GitHub release and docs site verified live; NuGet push succeeded, not yet in the NuGet index when checked.
 
 - Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
 - Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
