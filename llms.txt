@@ -4,7 +4,7 @@
 > email and calendar templates, TOTP seeds and text templates, encrypted on this machine,
 > and acts on them by name. This file tells an AI agent how to use it safely.
 
-Written for Opener 1.7.0 (`o --version`). `o llms` prints this file for the installed version.
+Written for Opener 1.8.0 (`o --version`). `o llms` prints this file for the installed version.
 
 ## Rules for agents
 
@@ -27,9 +27,9 @@ Written for Opener 1.7.0 (`o --version`). `o llms` prints this file for the inst
   check `o --version`. A `Rest` request that gets an error status also exits non-zero; its
   response body is still on stdout. Unresolved placeholder and `{{key:name}}` warnings do not
   fail the command.
-- **`Rest` URL arguments** are percent-encoded after 1.7.0, so pass them unencoded; one
-  argument cannot span several path segments. 1.7.0 and earlier insert them as typed.
-- **Expired or wrong credential:** after 1.7.0 a failed run ends with `Keys used: ticket ->
+- **`Rest` URL arguments** are percent-encoded from 1.8.0, so pass them unencoded; one
+  argument cannot span several path segments. Earlier versions insert them as typed.
+- **Expired or wrong credential:** from 1.8.0 a failed run ends with `Keys used: ticket ->
   jira-token` on stderr. Ask the user to update that key themselves; never ask them to paste
   the secret into the chat.
 - **Messages can contain ANSI colour codes,** even when piped.

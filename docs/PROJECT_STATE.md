@@ -51,7 +51,7 @@ Last updated 2026-12-26 by "Rest URL encoding and key trail"
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
-- Typed Rest URL args are percent-encoded in path and query (not stored aliases or defaults; `= : , @` stay readable); host-part values reject `/ \ ? # @`. This is not a sandbox: the same account can still read or change the entry. 1.7.0 and earlier insert args as typed.
+- Typed Rest URL args are percent-encoded in path and query (not stored aliases or defaults; `= : , @` stay readable); host-part values reject `/ \ ? # @`. This is not a sandbox: the same account can still read or change the entry. Versions before 1.8.0 insert args as typed.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
 - `Resolve` (WebPath etc.) uses `string.Format` for `{N}`: stray braces throw and fall back with a warning, `{{`/`}}` collapse. `ResolveText` (Template) avoids `string.Format` for that reason.
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.
