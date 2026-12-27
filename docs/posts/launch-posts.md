@@ -10,6 +10,7 @@ Title: `Show HN: Opener – one command (o) for every link, secret, script and A
 
 First comment: write it in your own words. Points to cover:
 
+- Open with: you have used this, in one form or another, for 14 years and finally decided to open source it. Leave jobs and employers out.
 - The problem: ticket URLs in bookmarks, deploy commands in a notes file, API calls in an HTTP client, tokens in a password manager.
 - `o jira PROJ-123` opens the ticket. One name, and `o <name>` opens, runs, copies or sends.
 - Agents and scripts can use a secret by name: `$(o openai-key -r)` passes it straight into the command that needs it. `-r` on its own prints the value, so an agent that runs it bare does see it.

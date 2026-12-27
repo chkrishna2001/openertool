@@ -31,6 +31,12 @@ More short clips, one per feature: [assets/demo](assets/demo/README.md).
 
 **Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
 
+## Why
+
+I have been using this tool, in one form or another, for 14 years, and finally decided to open source it. It gives me one short name for every link, script, snippet, secret and API call I use in a day.
+
+Scripts and AI agents can use a key by name: `$(o openai-key -r)` passes it straight into the command that needs it without printing it. `o openai-key -r` on its own does print the value.
+
 ## 🌍 Cross-Platform Support
 
 Opener is designed to work seamlessly across **Windows**, **Linux**, and **macOS**.
