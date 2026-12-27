@@ -25,7 +25,7 @@ o add jira "https://your-company.atlassian.net/browse/{0}" -t WebPath
 o jira PROJ-123    # opens the ticket
 ```
 
-![o storing a link, a snippet and an API call, then running each by name](assets/demo.gif)
+[![30-second demo: o opens a ticket, copies a token, runs a script and calls an API](assets/opener-30s.gif)](assets/opener-30s.mp4)
 
 More short clips, one per feature: [assets/demo](assets/demo/README.md).
 

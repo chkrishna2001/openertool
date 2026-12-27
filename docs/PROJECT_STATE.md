@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "winget CLA signed"
+Last updated 2026-12-27 by "README short video"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -19,7 +19,7 @@ Last updated 2026-12-27 by "winget CLA signed"
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
-- Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published. `docs/video/opener-short.mp4` is a local 30 s cut (open, copy, run, call, with crossfades), rendered from a scratch copy whose Jira scene shows `o jira PROJ-123` opening a browser instead of `-r`; that scene edit is not in the repo. The posted full video and its source are unchanged.
+- Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published. `docs/video/opener-short.mp4` is a local 30 s cut (open, copy, run, call, with crossfades), rendered from a scratch copy whose Jira scene shows `o jira PROJ-123` opening a browser instead of `-r`; that scene edit is not in the repo. The cut is committed as `assets/opener-30s.mp4` and `.gif` (the README top image; `assets/demo.gif` stays for the Terminal Trove link). The posted full video and its source are unchanged.
 - Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
 
 ## In progress
