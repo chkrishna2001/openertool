@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "release 1.8.1 and launch pack"
+Last updated 2026-12-27 by "release 1.8.2 and package installs"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -26,7 +26,7 @@ Last updated 2026-12-27 by "release 1.8.1 and launch pack"
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
-- Launch pack (from `opener-launch-pack.md`): prepared locally are the README first screen, issue templates, `packaging/` (Homebrew, Scoop, winget for 1.8.1; hashes and version need updating each release) and `docs/posts/launch-posts.md`. Waiting on the user: push, repo description/topics, Discussions, tap and bucket repos, winget PR, macOS test, the posts themselves (suggested window 5-7 January 2027).
+- Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. After each release run `scripts/update-packages.sh <version>` and push. Waiting on the user: approve the README "Why" wording (uncommitted), winget PR (`packaging/winget/`), pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
@@ -37,7 +37,7 @@ Last updated 2026-12-27 by "release 1.8.1 and launch pack"
 
 - A user-facing lockout fixed (unreleased, not pushed): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; the hidden password prompt has not been tried in a real terminal.
 
-- Released 1.8.1 (tag `v1.8.1` = `0ccd936`; `set-location` saves full paths). GitHub release and public installer verified; Homebrew formula installed and tested in a Linux container; winget manifest validated; Scoop manifest not run. NuGet not indexed yet when checked. The macOS runner drop needed three reruns.
+- Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; Homebrew passed against 1.8.1. macOS runners are often never assigned, so main pushes now ask for fewer.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.

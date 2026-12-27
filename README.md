@@ -56,6 +56,21 @@ powershell -c "irm https://chkrishna2001.github.io/openertool/install.ps1 | iex"
 curl -fsSL https://chkrishna2001.github.io/openertool/install.sh | sh
 ```
 
+### Homebrew (macOS and Linux)
+
+```bash
+brew tap chkrishna2001/openertool https://github.com/chkrishna2001/openertool
+brew trust chkrishna2001/openertool
+brew install chkrishna2001/openertool/opener
+```
+
+### Scoop (Windows)
+
+```powershell
+scoop bucket add openertool https://github.com/chkrishna2001/openertool
+scoop install openertool/opener
+```
+
 ### 2. Global .NET Tool (NuGet)
 
 If you have the .NET SDK installed, you can install Opener globally via NuGet:
