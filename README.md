@@ -385,6 +385,19 @@ o config set-encryption portable --password your-secret
 # Then sync /path/to/local/folder/opener.dat however you like (cloud-storage app, git, USB drive, ...)
 ```
 
+### Setting up another machine, or after a reinstall
+
+Keep the vault password, and your git host login with its 2FA, **somewhere outside the vault**. Without the password the vault cannot be opened.
+
+```bash
+o config set-sync-remote https://github.com/me/opener-vault.git
+o config set-sync-token <token>          # HTTPS remotes only
+o sync pull                              # pull first: a push would overwrite the remote
+o config set-encryption portable         # asks for the vault's password
+```
+
+URL aliases, default params and auto-sync are settings of each machine, so set them again.
+
 ### Important Note on OneDrive Files On-Demand
 
 **If you use OneDrive's built-in folder sync:**

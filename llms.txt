@@ -148,6 +148,8 @@ export OPENER_HOME=/tmp/o-sandbox/home OPENER_DATA_DIR=/tmp/o-sandbox/data
 ```
 
 A custom storage location or portable mode is read from `OPENER_HOME`, so set both.
+Each `OPENER_HOME` has its own saved password. Releases up to 1.8.1 share one, so with those never
+run `set-encryption` in a sandbox: it overwrites or deletes the real vault's saved password.
 
 ## More
 

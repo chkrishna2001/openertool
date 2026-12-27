@@ -10,6 +10,15 @@ namespace Opener;
 
 class Program
 {
+    // Prompts go to stderr so `$(o key -r)` captures only the value.
+    private static string? AskPassword(string prompt)
+    {
+        if (Console.IsInputRedirected) return null;
+
+        var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
+        return console.Prompt(new TextPrompt<string>(Markup.Escape(prompt)).Secret().AllowEmpty());
+    }
+
     static async Task<int> Main(string[] args)
     {
         CliOutput.UseStandardError();
@@ -27,30 +36,9 @@ class Program
         // Only Windows supported for Credential Manager currently, fallback to File on Linux
         ICredentialService credentialService = CredentialServiceFactory.Create(); 
         
-        IEncryptionService encryptionService = null!;
-
-        try 
-        {
-            encryptionService = EncryptionServiceFactory.Create(configService, credentialService);
-        }
-        catch (InvalidOperationException)
-        {
-            // Password missing in portable mode. Prompt for it.
-            if (configService.IsPortableMode())
-            {
-                // We handle this gracefully: prompt user, save to session (CredentialManager is persistent though)
-                // If the user cleared it, they must re-enter.
-                CliOutput.Warn(AnsiConsole.Console, "[yellow]Portable mode enabled. Password required.[/]");
-                var pass = AnsiConsole.Prompt(new TextPrompt<string>("Enter Password:").Secret());
-                credentialService.SetPassword(pass);
-                encryptionService = EncryptionServiceFactory.Create(configService, credentialService);
-            }
-            else
-            {
-                CliOutput.Fail(AnsiConsole.Console, "[red]Encryption initialization failed.[/]");
-                return 1;
-            }
-        }
+        IEncryptionService encryptionService = configService.IsPortableMode()
+            ? new UnlockingEncryptionService(credentialService, AskPassword)
+            : EncryptionServiceFactory.Create(configService, credentialService);
 
         var storageService = new StorageService(configService, encryptionService);
         var graphAuthService = new GraphAuthService(storageService);
@@ -85,6 +73,12 @@ class Program
 
         var exitCode = await new CommandLineBuilder(rootCommand)
             .UseDefaults()
+            // A locked vault or an unreadable file is a message to the user, not a crash report.
+            .UseExceptionHandler((ex, context) =>
+            {
+                CliOutput.Fail(AnsiConsole.Console, $"[red]{Markup.Escape(ex.Message)}[/]");
+                context.ExitCode = 1;
+            })
             .UseLiteralAtArguments()
             // Without this, a switch meant for the launched program is split into our own
             // flags: -headless reads as -h ..., -ev as -e -v.

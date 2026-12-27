@@ -22,19 +22,42 @@ public static class CredentialServiceFactory
     /// </summary>
     public static ICredentialService Create(string purpose = "vault")
     {
+        var scope = ScopeFor(
+            ExecutionContextHelper.GetExecutionContextPath(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            return new WindowsCredentialService(purpose);
+            return new WindowsCredentialService(purpose, scope);
         }
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
-            return new SecretToolCredentialService(purpose: purpose);
+            return new SecretToolCredentialService(purpose: purpose, scope: scope);
         }
         if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
-            return new MacKeychainCredentialService(purpose: purpose);
+            return new MacKeychainCredentialService(purpose: purpose, scope: scope);
         }
         return new FileCredentialService(purpose: purpose);
+    }
+
+    /// <summary>
+    /// The OS keychain is one per user, whatever OPENER_HOME says. Without a suffix per home, a
+    /// sandbox, test or dev build overwrites or deletes the real vault's saved password.
+    /// Empty for the normal home, so existing saved passwords are still found.
+    /// </summary>
+    internal static string ScopeFor(string home, string userProfile)
+    {
+        static string Normalize(string path)
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            return OperatingSystem.IsWindows() ? full.ToUpperInvariant() : full;
+        }
+
+        var normalized = Normalize(home);
+        if (!string.IsNullOrEmpty(userProfile) && normalized == Normalize(userProfile)) return string.Empty;
+
+        var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
+        return "_" + Convert.ToHexString(hash, 0, 6);
     }
 }
 
@@ -107,12 +130,12 @@ public class SecretToolCredentialService : ICredentialService
     private readonly string _account;
     private readonly string _serviceAttribute;
 
-    public SecretToolCredentialService(IProcessRunner? runner = null, ICredentialService? fallback = null, string purpose = "vault")
+    public SecretToolCredentialService(IProcessRunner? runner = null, ICredentialService? fallback = null, string purpose = "vault", string scope = "")
     {
         _runner = runner ?? new SystemProcessRunner();
         _fallback = fallback ?? new FileCredentialService(purpose: purpose);
         _account = Environment.UserName;
-        _serviceAttribute = purpose == "vault" ? "opener" : $"opener-{purpose}";
+        _serviceAttribute = (purpose == "vault" ? "opener" : $"opener-{purpose}") + scope;
     }
 
     private bool IsAvailable => _runner.CommandExists(CommandName);
@@ -197,12 +220,12 @@ public class MacKeychainCredentialService : ICredentialService
     private readonly string _account;
     private readonly string _serviceName;
 
-    public MacKeychainCredentialService(IProcessRunner? runner = null, ICredentialService? fallback = null, string purpose = "vault")
+    public MacKeychainCredentialService(IProcessRunner? runner = null, ICredentialService? fallback = null, string purpose = "vault", string scope = "")
     {
         _runner = runner ?? new SystemProcessRunner();
         _fallback = fallback ?? new FileCredentialService(purpose: purpose);
         _account = Environment.UserName;
-        _serviceName = purpose == "vault" ? "opener" : $"opener-{purpose}";
+        _serviceName = (purpose == "vault" ? "opener" : $"opener-{purpose}") + scope;
     }
 
     private bool IsAvailable => _runner.CommandExists(CommandName);
@@ -283,9 +306,9 @@ public class WindowsCredentialService : ICredentialService
 {
     private readonly string _credentialTarget;
 
-    public WindowsCredentialService(string purpose = "vault")
+    public WindowsCredentialService(string purpose = "vault", string scope = "")
     {
-        _credentialTarget = purpose == "vault" ? "OpenerTool_PortableKey" : $"OpenerTool_{purpose}";
+        _credentialTarget = (purpose == "vault" ? "OpenerTool_PortableKey" : $"OpenerTool_{purpose}") + scope;
     }
 
     public string? GetPassword()

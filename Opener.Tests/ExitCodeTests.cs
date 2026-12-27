@@ -79,6 +79,30 @@ public sealed class ExitCodeTests : IDisposable
         Assert.EndsWith(Path.Combine("vault", "opener.dat"), saved);
     }
 
+    // OPENER_HOME gives this its own keychain slot, so the real saved password is never touched.
+    [Fact]
+    public void SetPortable_OnAVaultFromAnotherMachine_KeepsItsKeys()
+    {
+        Assert.Equal(0, Run("add", "old", "local-value").Code);
+        var vault = Directory.GetFiles(_sandbox, "opener.dat", SearchOption.AllDirectories).Single();
+        var pulled = new PortableEncryptionService("pw-from-elsewhere")
+            .Encrypt("[{\"Key\":\"greeting\",\"Value\":\"hello\",\"KeyType\":2}]");
+        File.WriteAllText(vault, pulled);
+
+        try
+        {
+            Assert.NotEqual(0, Run("config", "set-encryption", "portable", "-p", "wrong", "-y").Code);
+            Assert.Equal(pulled, File.ReadAllText(vault));
+
+            Assert.Equal(0, Run("config", "set-encryption", "portable", "-p", "pw-from-elsewhere", "-y").Code);
+            Assert.Equal(pulled, File.ReadAllText(vault));
+        }
+        finally
+        {
+            Run("config", "set-encryption", "local", "-y"); // also removes the sandbox's saved password
+        }
+    }
+
     [Fact]
     public void SearchWithSeveralMatches_DoesNotPrintATableAsTheValue()
     {

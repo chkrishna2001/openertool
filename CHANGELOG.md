@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Portable mode saves a password only after it has opened the vault, so a typo is no longer remembered. When the saved password stops working, `o` asks again in a terminal; elsewhere it says how to unlock, without a stack trace.
+- Running with another `OPENER_HOME` (a sandbox, test or dev build) no longer overwrites or deletes the saved vault password or sync token. **If you set `OPENER_HOME` permanently**, you are asked for the password once, and need `o config set-sync-token` again for an HTTPS remote.
+- `o config set-encryption portable` works on a vault pulled or copied from another machine: it asks for that vault's password instead of failing to read it.
+
 ## [1.8.1] - 2026-12-27
 
 ### Fixed

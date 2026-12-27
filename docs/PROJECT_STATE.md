@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "vault password overwrite"
+Last updated 2026-12-27 by "locked vault fix"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -34,9 +34,7 @@ Last updated 2026-12-27 by "vault password overwrite"
 
 ## Last session
 
-- Checked the two launch blockers (vault path tied to the current directory, installer using the GitHub API): both were already fixed in 1.7.0. Fixed the one gap left: `config set-location` now saves a full path (under [Unreleased], not pushed or released).
-- Verified: 199/199 tests on net8.0 and net10.0, `tests/integration_test.ps1` passed, and the published `install.sh` on a fresh Ubuntu 24.04 container installed 1.8.0 and put the vault in `~/.local/share/Opener`, readable from another directory.
-- Medium still needs the API keys section pasted by hand above "A new kind of user" (`docs/posts/medium-keys-paste.html`, untracked).
+- A user-facing lockout fixed (unreleased, not pushed): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; the hidden password prompt has not been tried in a real terminal.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
@@ -53,14 +51,13 @@ Last updated 2026-12-27 by "vault password overwrite"
 - Values from Rest `extract` come from the server: they must never be rescanned for `{{key:name}}`, or a response could exfiltrate any vault secret into the next request. Never "fix" ordering by swapping passes; keep one pass over the original text.
 - Rest `headers`/`body` get `{0}`/`<name>` only with `params: true` (XML bodies are full of `<tag>`); CLI values are escaped in bodies, `{{key:}}`/`{{var}}` values are not. In a Rest url only an exact `{N}` is a placeholder (no `string.Format`).
 - Auto-sync only pushes (background, 5 s grace in `Program.cs`); it never pulls, so another machine's changes need `o sync pull`. Status is derived from real hashes, not from the recorded history, so a push cut off by that timeout shows as "Push needed".
-- Restoring a portable vault on a fresh machine (read from code, not run): `set-encryption portable` BEFORE `sync pull`, since switching afterwards tries to read the pulled file with the local-mode key. Needs the vault password and remote access; `config.json` and the cached password are not synced. Never `sync push` first (it overwrites the remote). README does not give these steps.
 - `BackupCommand_WithoutPassword_CopiesDataFile` failed once on net10.0 in a parallel run and passed on rerun (likely the two TFMs racing on a shared path); not investigated.
 - LocalPath: a value that exists on disk is one path; else the longest existing file prefix is the path; else only a bare command name is split from its args. Positional args fill placeholders only before the first `-` argument.
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - Video terminal footage is recorded through ConPTY by `docs/video/capture.py` on a sandbox vault; re-record after CLI output changes.
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
-- `OPENER_HOME` / `OPENER_DATA_DIR` do NOT sandbox Windows Credential Manager: `set-encryption portable` in a test or demo (incl. `tests/integration_test.*`) overwrites the real cached vault password, and `set-encryption local` deletes it.
+- Releases up to 1.8.1 keep one keychain slot whatever `OPENER_HOME` says: never run `set-encryption` in a sandbox with an installed build that old.
 - `llms.txt` states exact behaviour: update it (and its version line, which a test checks) with every release.
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-22.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
 - Both Linux AOT binaries build on 22.04 runners, so they need glibc 2.35+ (RHEL 9, at 2.34, is older). Keep the runners pinned; `ubuntu-latest` raises the floor silently.

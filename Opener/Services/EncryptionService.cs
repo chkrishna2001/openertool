@@ -126,6 +126,91 @@ public class PortableEncryptionService : IEncryptionService
 }
 
 /// <summary>
+/// Portable-mode encryption that asks for the password only when the vault is actually read,
+/// and saves it only once it has opened the vault. A saved password that no longer works is
+/// replaced the same way, so a typo or an overwritten keychain entry cannot lock the user out.
+/// </summary>
+public class UnlockingEncryptionService : IEncryptionService
+{
+    private const int Attempts = 3;
+    private const string Locked =
+        "Run 'o list' in your own terminal and enter the vault password.";
+
+    private readonly ICredentialService _credentials;
+    private readonly Func<string, string?> _ask;
+    private string? _password;
+
+    /// <param name="ask">Shows a prompt and returns what was typed, or null when nobody can be asked.</param>
+    public UnlockingEncryptionService(ICredentialService credentials, Func<string, string?> ask)
+    {
+        _credentials = credentials;
+        _ask = ask;
+    }
+
+    public string Decrypt(string cipherText)
+    {
+        var saved = _password ?? _credentials.GetPassword();
+        if (!string.IsNullOrEmpty(saved) && TryDecrypt(saved, cipherText, out var plain))
+        {
+            _password = saved;
+            return plain;
+        }
+
+        var prompt = string.IsNullOrEmpty(saved)
+            ? "Vault password:"
+            : "The saved password does not open this vault. Vault password:";
+
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            var typed = _ask(prompt);
+            if (typed == null) break;
+            if (typed.Length > 0 && TryDecrypt(typed, cipherText, out plain))
+            {
+                _password = typed;
+                _credentials.SetPassword(typed);
+                return plain;
+            }
+            prompt = "Wrong password. Vault password:";
+        }
+
+        throw new InvalidOperationException((string.IsNullOrEmpty(saved)
+            ? "The vault is locked. "
+            : "The saved password does not open this vault. ") + Locked);
+    }
+
+    public string Encrypt(string plainText)
+    {
+        _password ??= _credentials.GetPassword();
+        if (string.IsNullOrEmpty(_password))
+        {
+            // No vault to check against: a new one, so ask twice.
+            var first = _ask("New vault password:");
+            if (string.IsNullOrEmpty(first) || _ask("Confirm password:") != first)
+            {
+                throw new InvalidOperationException("No vault password was set. " + Locked);
+            }
+            _password = first;
+            _credentials.SetPassword(first);
+        }
+        return new PortableEncryptionService(_password).Encrypt(plainText);
+    }
+
+    private static bool TryDecrypt(string password, string cipherText, out string plainText)
+    {
+        try
+        {
+            plainText = new PortableEncryptionService(password).Decrypt(cipherText);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            plainText = string.Empty;
+            return false;
+        }
+    }
+}
+
+/// <summary>
 /// Factory to create appropriate encryption service based on config.
 /// </summary>
 public static class EncryptionServiceFactory

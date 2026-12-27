@@ -66,7 +66,32 @@ public class SetEncryptionCommand : Command
             
             // MIGRATION LOGIC
             // 1. Decrypt current keys using CURRENT service
-            var currentKeys = storageService.GetKeys();
+            System.Collections.Generic.List<Opener.Models.OKey> currentKeys;
+            try
+            {
+                currentKeys = storageService.GetKeys();
+            }
+            catch (Exception) when (mode == "portable")
+            {
+                // A vault pulled or copied from another machine is already password-encrypted,
+                // so the local key cannot read it. If the password opens it, only the mode changes.
+                var existing = !string.IsNullOrEmpty(passInput)
+                    ? passInput
+                    : _console.Prompt(new TextPrompt<string>("This vault is already password-protected. Vault password:").Secret());
+                try
+                {
+                    var keys = new StorageService(configService, new PortableEncryptionService(existing)).GetKeys();
+                    credentialService.SetPassword(existing);
+                    conf.EncryptionMode = mode;
+                    configService.SaveConfig(conf);
+                    _console.MarkupLine($"[green]Switched to portable mode. {keys.Count} keys unlocked.[/]");
+                }
+                catch (Exception ex)
+                {
+                    CliOutput.Fail(_console, $"[red]Could not open the vault, nothing changed:[/] {Markup.Escape(ex.Message)}");
+                }
+                return;
+            }
             
             // 2. Prepare NEW configuration
             if (mode == "portable")
@@ -100,6 +125,10 @@ public class SetEncryptionCommand : Command
                 var newStorage = new StorageService(configService, newEncryptor);
                 newStorage.SaveKeys(currentKeys);
                 _console.MarkupLine($"[green]Switched to {mode} mode and re-encrypted {currentKeys.Count} keys.[/]");
+                if (mode == "portable")
+                {
+                    CliOutput.Warn(_console, "[yellow]Save this password somewhere outside the vault. Without it the vault cannot be opened on another machine or after a reinstall.[/]");
+                }
             }
             catch (Exception ex)
             {
