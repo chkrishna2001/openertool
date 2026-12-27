@@ -1,0 +1,46 @@
+name: Package Install Test
+
+# Installs the published release the way users do, then runs the integration tests against it.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Formula/**'
+      - 'bucket/**'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Homebrew (macOS)
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install from this checkout as a tap
+      run: |
+        brew tap chkrishna2001/openertool "$GITHUB_WORKSPACE"
+        brew trust chkrishna2001/openertool || true
+        brew install chkrishna2001/openertool/opener
+        brew test chkrishna2001/openertool/opener
+    - name: Run Integration Tests
+      shell: pwsh
+      run: ./tests/integration_test.ps1 -OpenerCommand (Get-Command o).Source
+
+  scoop:
+    name: Scoop (Windows)
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install Scoop and the manifest
+      shell: pwsh
+      run: |
+        iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+        scoop install ./bucket/opener.json
+        "$env:USERPROFILE\scoop\shims" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+    - name: Run Integration Tests
+      shell: pwsh
+      run: ./tests/integration_test.ps1 -OpenerCommand (Get-Command o).Source
