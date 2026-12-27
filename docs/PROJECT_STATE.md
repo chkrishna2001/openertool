@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "README short video"
+Last updated 2026-12-27 by "password prompt check"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -29,13 +29,14 @@ Last updated 2026-12-27 by "README short video"
 - Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. After each release run `scripts/update-packages.sh <version>` and push. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, waiting on Microsoft validation and review; `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
+- A locked vault prints its error twice (an `Error: Error loading keys: ...` line, then the message again); seen on 1.8.2 with `o <key> -r`.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
 
 ## Last session
 
-- A user-facing lockout fixed (released in 1.8.2): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; the hidden password prompt has not been tried in a real terminal.
+- A user-facing lockout fixed (released in 1.8.2): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; The hidden prompt was checked on installed 1.8.2 in a pseudo-terminal (stale, wrong then right, three wrong, no saved password; stdout held only the value).
 
 - Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; both passed against 1.8.2. Release run succeeded; NuGet had not indexed 1.8.2 when checked. macOS runners are often never assigned, so main pushes now ask for fewer.
 
