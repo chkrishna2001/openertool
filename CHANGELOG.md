@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `o config set-location` saves a relative path as a full path, so the vault no longer depends on the directory `o` is run from. A relative path saved earlier stays as it is: run `set-location` again with the full path.
+
 ## [1.8.0] - 2026-12-26
 
 ### Added

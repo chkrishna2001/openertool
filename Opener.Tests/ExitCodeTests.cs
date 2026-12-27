@@ -65,6 +65,21 @@ public sealed class ExitCodeTests : IDisposable
     }
 
     [Fact]
+    public void SetLocation_SavesARelativePathAsAFullPath()
+    {
+        Assert.Equal(0, Run("config", "set-location", Path.Combine("vault", "opener.dat")).Code);
+
+        var config = File.ReadAllText(Path.Combine(_sandbox, ".opener", "config.json"));
+        using var json = System.Text.Json.JsonDocument.Parse(config);
+        var saved = json.RootElement.EnumerateObject()
+            .Single(p => p.Name.Equals("StorageLocation", StringComparison.OrdinalIgnoreCase))
+            .Value.GetString()!;
+
+        Assert.True(Path.IsPathFullyQualified(saved), saved);
+        Assert.EndsWith(Path.Combine("vault", "opener.dat"), saved);
+    }
+
+    [Fact]
     public void SearchWithSeveralMatches_DoesNotPrintATableAsTheValue()
     {
         Run("add", "api-dev", "a");

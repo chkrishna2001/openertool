@@ -42,6 +42,10 @@ public class SetLocationCommand : Command
                     return;
                 }
 
+                // Saved in full: a relative path would follow whatever directory `o` is run from.
+                path = Path.GetFullPath(path);
+                dir = Path.GetDirectoryName(path)!;
+
                 // Try to create directory if it doesn't exist
                 if (!Directory.Exists(dir))
                 {

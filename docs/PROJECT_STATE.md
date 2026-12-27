@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-26 by "release 1.8.0"
+Last updated 2026-12-27 by "launch blockers check"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -34,13 +34,9 @@ Last updated 2026-12-26 by "release 1.8.0"
 
 ## Last session
 
-- Released 1.8.0 (tag `v1.8.0` = `4093963`): typed Rest URL args are encoded (breaking for `owner/repo` in one placeholder) and failed runs name the keys used. All release jobs passed; GitHub release and docs site verified live; NuGet push succeeded, not yet in the NuGet index when checked.
-
-- Published the launch posts on dev.to and Medium, both with the video (dev.to rejects `{% raw %}` around code blocks).
-- Launched on AI Lounge (https://ai.lounge.ai/p/b498a8dc-de6d-4381-9041-395c3c8c50bd); that uses this calendar month's one launch.
-- API keys section: on dev.to and as a comment on the AI Lounge launch; only Medium is left, pasted by hand above "A new kind of user" (`docs/posts/medium-keys-paste.html`, untracked).
-- Released 1.7.0 (tag `v1.7.0` = `62811d3`): vault path, exit codes/stderr, installers with checksum check, doubled copy message. GitHub release and docs site verified live; NuGet push succeeded.
-- Merged `claude/launch-material` (posts, demo clips; every command in the posts was run against a 1.6.0 build, install one-liners are linked, not shown) and added the demo to the README. Video source committed in `5a1081f`; both videos were re-recorded from `main` (`d566dc0`).
+- Checked the two launch blockers (vault path tied to the current directory, installer using the GitHub API): both were already fixed in 1.7.0. Fixed the one gap left: `config set-location` now saves a full path (under [Unreleased], not pushed or released).
+- Verified: 199/199 tests on net8.0 and net10.0, `tests/integration_test.ps1` passed, and the published `install.sh` on a fresh Ubuntu 24.04 container installed 1.8.0 and put the vault in `~/.local/share/Opener`, readable from another directory.
+- Medium still needs the API keys section pasted by hand above "A new kind of user" (`docs/posts/medium-keys-paste.html`, untracked).
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
