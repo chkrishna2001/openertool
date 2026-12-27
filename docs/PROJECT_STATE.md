@@ -37,7 +37,7 @@ Last updated 2026-12-27 by "release 1.8.2 and package installs"
 
 - A user-facing lockout fixed (unreleased, not pushed): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; the hidden password prompt has not been tried in a real terminal.
 
-- Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; Homebrew passed against 1.8.1. macOS runners are often never assigned, so main pushes now ask for fewer.
+- Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; both passed against 1.8.2. Release run succeeded; NuGet had not indexed 1.8.2 when checked. macOS runners are often never assigned, so main pushes now ask for fewer.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
