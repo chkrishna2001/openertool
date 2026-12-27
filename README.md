@@ -6,6 +6,25 @@
 
 Think of it as a secure key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
 
+Install on Windows (PowerShell), or see [all install options](#-installation):
+
+```powershell
+powershell -c "irm https://chkrishna2001.github.io/openertool/install.ps1 | iex"
+```
+
+On macOS or Linux:
+
+```bash
+curl -fsSL https://chkrishna2001.github.io/openertool/install.sh | sh
+```
+
+Store a thing once, then use it by name:
+
+```bash
+o add jira "https://your-company.atlassian.net/browse/{0}" -t WebPath
+o jira PROJ-123    # opens the ticket
+```
+
 ![o storing a link, a snippet and an API call, then running each by name](assets/demo.gif)
 
 More short clips, one per feature: [assets/demo](assets/demo/README.md).

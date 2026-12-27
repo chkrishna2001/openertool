@@ -1,0 +1,16 @@
+PackageIdentifier: chkrishna2001.Opener
+PackageVersion: 1.8.1
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: o.exe
+  PortableCommandAlias: o
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.8.1/opener-windows-x64.zip
+  InstallerSha256: EE43533FC6A8C4C4D3154BAFF3669F7BF10C4DE38F79DAC08EE420CA4591F3BA
+- Architecture: arm64
+  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.8.1/opener-windows-arm64.zip
+  InstallerSha256: 49BAD25BDB5B89BD4F37B710B138B37F3A09A3834AFCF34E390EAD86FDDA1FFF
+ManifestType: installer
+ManifestVersion: 1.10.0

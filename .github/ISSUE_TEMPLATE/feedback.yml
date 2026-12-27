@@ -1,0 +1,21 @@
+name: Feedback or idea
+description: What would make `o` useful to you, or what stops you using it
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste secrets, stored values or your vault file.
+  - type: textarea
+    id: use
+    attributes:
+      label: What would you store in it, or what are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: blocker
+    attributes:
+      label: What stops you, or what is missing?
+  - type: input
+    id: os
+    attributes:
+      label: OS

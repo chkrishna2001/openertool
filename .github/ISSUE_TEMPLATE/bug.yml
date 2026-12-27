@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in `o` did not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste secrets, stored values or your vault file. Replace them with made-up ones.
+  - type: input
+    id: version
+    attributes:
+      label: Version (`o --version`) and how you installed it
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS, architecture and shell
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Commands you ran, what you expected and what happened
+    validations:
+      required: true
