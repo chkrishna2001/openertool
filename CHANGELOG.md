@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.8.2] - 2026-12-27
 
 ### Fixed
 - Portable mode saves a password only after it has opened the vault, so a typo is no longer remembered. When the saved password stops working, `o` asks again in a terminal; elsewhere it says how to unlock, without a stack trace.

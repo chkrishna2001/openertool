@@ -4,7 +4,7 @@
 > email and calendar templates, TOTP seeds and text templates, encrypted on this machine,
 > and acts on them by name. This file tells an AI agent how to use it safely.
 
-Written for Opener 1.8.1 (`o --version`). `o llms` prints this file for the installed version.
+Written for Opener 1.8.2 (`o --version`). `o llms` prints this file for the installed version.
 
 ## Rules for agents
 
