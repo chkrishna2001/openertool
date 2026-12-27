@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "launch blockers check"
+Last updated 2026-12-27 by "vault password overwrite"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -60,6 +60,7 @@ Last updated 2026-12-27 by "launch blockers check"
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
 - Video terminal footage is recorded through ConPTY by `docs/video/capture.py` on a sandbox vault; re-record after CLI output changes.
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
+- `OPENER_HOME` / `OPENER_DATA_DIR` do NOT sandbox Windows Credential Manager: `set-encryption portable` in a test or demo (incl. `tests/integration_test.*`) overwrites the real cached vault password, and `set-encryption local` deletes it.
 - `llms.txt` states exact behaviour: update it (and its version line, which a test checks) with every release.
 - linux-arm64 AOT in `publish.yml` builds natively on `ubuntu-22.04-arm`. Dead end: cross-compiling from `ubuntu-latest` broke twice when it moved to 26.04 (arm64 apt suites pinned to noble, then the image's newer gcc/binutils forced downgrades). Binary builds only run on `v*` tags, so a workflow break shows up only at release time.
 - Both Linux AOT binaries build on 22.04 runners, so they need glibc 2.35+ (RHEL 9, at 2.34, is older). Keep the runners pinned; `ubuntu-latest` raises the floor silently.
