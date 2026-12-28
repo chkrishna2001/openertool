@@ -28,6 +28,7 @@ Last updated 2026-12-28 by "test, feedback and star ask"
 
 - Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. After each release run `scripts/update-packages.sh <version>` and push. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, waiting on Microsoft validation and review; `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
+- Docs are shallow (user, 2026-12-28): per-type guides with run examples; say CalendarEvent creates an event and does not sync a calendar (README example key `sync-meeting` misleads). Site today is one page from `o docs`; a Markdown site generator (VitePress suggested) is not yet decided.
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - A locked vault prints its error twice (an `Error: Error loading keys: ...` line, then the message again); seen on 1.8.2 with `o <key> -r`.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
