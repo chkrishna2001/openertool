@@ -2,15 +2,22 @@
 
 Not posted. One community at a time, on different days; read each one's rules first.
 
-## The ask (test, feedback, star)
+## The ask (test and feedback)
 
-Give a true, specific reason with each request. Ask for the test and feedback first; the star is optional and last. Never offer anything in return for a star.
+Do not ask for stars or upvotes anywhere. Ask for one small thing, with a true reason.
 
-> Could you please try `o` for five minutes? I have used it my own way for 14 years, so I can't see where a new user gets stuck. Tell me the first thing that tripped you up: https://github.com/chkrishna2001/openertool/discussions
->
-> If you find it useful, a star helps, because it makes other developers more likely to find it and trust it enough to try.
+> Could you please try `o` with one link you open often (no secrets needed)? I have used it my own way for 14 years, so I can't see where a new user gets stuck. Tell me the first thing that tripped you up: https://github.com/chkrishna2001/openertool/discussions
 
-Use it in direct messages, the pinned Discussion and r/commandline. On Show HN, ask for feedback only: no star or upvote request.
+For direct messages and the pinned Discussion. Not for Hacker News (see below).
+
+## Getting people to try it
+
+- Trust is the likely barrier for a new secrets tool. Lead with a use that needs no secret (a link), then secrets.
+- Say plainly what it does not protect against, and that it has had no independent security review.
+- Ask a few developers one at a time and fix what stops each one before posting widely.
+- Stay to answer every comment; post again only for a real milestone.
+- HN bans generated or AI-edited text in posts and comments: write the Show HN title and every reply by hand, using the points below only as a reminder. https://news.ycombinator.com/newsguidelines.html
+- Show HN must be easy to try without signups, and friends must not be asked to upvote or comment. https://news.ycombinator.com/showhn.html
 
 ## Show HN
 

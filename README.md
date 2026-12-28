@@ -31,6 +31,8 @@ More short clips, one per feature: [assets/demo](assets/demo/README.md).
 
 **Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
 
+**New here? Try it with a link, not a secret.** Save one URL you open often, as in the `jira` example above, and use it for a day before you trust the tool with anything sensitive. Then please tell me the first thing that tripped you up, in [Discussions](https://github.com/chkrishna2001/openertool/discussions): I have used it my own way for 14 years, so I can't see where a new user gets stuck. Don't paste any secrets.
+
 ## Why
 
 I have been using this tool, in one form or another, for 14 years, and finally decided to open source it. It gives me one short name for every link, script, snippet, secret and API call I use in a day.
