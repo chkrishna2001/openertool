@@ -13,7 +13,7 @@ For direct messages and the pinned Discussion. Not for Hacker News (see below).
 ## Getting people to try it
 
 - Trust is the likely barrier for a new secrets tool. Lead with a use that needs no secret (a link), then secrets.
-- Say plainly what it does not protect against, and that it has had no independent security review.
+- Say plainly what it does not protect against, and, if it is true, that it has had no independent security review.
 - Ask a few developers one at a time and fix what stops each one before posting widely.
 - Stay to answer every comment; post again only for a real milestone.
 - HN bans generated or AI-edited text in posts and comments: write the Show HN title and every reply by hand, using the points below only as a reminder. https://news.ycombinator.com/newsguidelines.html
