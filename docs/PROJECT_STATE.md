@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-27 by "password prompt check"
+Last updated 2026-12-28 by "test, feedback and star ask"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -36,6 +36,7 @@ Last updated 2026-12-27 by "password prompt check"
 
 ## Last session
 
+- Drafted the test, feedback and star ask (a true reason with each request) at the top of `docs/posts/launch-posts.md`; not posted, README unchanged.
 - A user-facing lockout fixed (released in 1.8.2): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; The hidden prompt was checked on installed 1.8.2 in a pseudo-terminal (stale, wrong then right, three wrong, no saved password; stdout held only the value).
 
 - Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; both passed against 1.8.2. Release run succeeded; NuGet had not indexed 1.8.2 when checked. macOS runners are often never assigned, so main pushes now ask for fewer.

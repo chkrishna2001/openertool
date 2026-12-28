@@ -2,6 +2,16 @@
 
 Not posted. One community at a time, on different days; read each one's rules first.
 
+## The ask (test, feedback, star)
+
+Give a true, specific reason with each request. Ask for the test and feedback first; the star is optional and last. Never offer anything in return for a star.
+
+> Could you please try `o` for five minutes? I have used it my own way for 14 years, so I can't see where a new user gets stuck. Tell me the first thing that tripped you up: https://github.com/chkrishna2001/openertool/discussions
+>
+> If you find it useful, a star helps, because it makes other developers more likely to find it and trust it enough to try.
+
+Use it in direct messages, the pinned Discussion and r/commandline. On Show HN, ask for feedback only: no star or upvote request.
+
 ## Show HN
 
 Post Tue-Thu, about 7-9am US Eastern. Link the GitHub repo. Stay to answer. Do not ask for upvotes.
