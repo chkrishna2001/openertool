@@ -42,7 +42,7 @@ Last updated 2026-12-29 by "Starlight documentation site"
 
 ## Last session
 
-- Released 1.8.3 (docs site) and 1.8.4 (`o docs` opens the site); Homebrew, Scoop and winget files point at 1.8.4. Added release jobs for packages; not yet run, and `PACKAGES_TOKEN` must be created by the user. NuGet had not indexed 1.8.4 when checked.
+- Released 1.8.3 (docs site) and 1.8.4 (`o docs` opens the site); Homebrew, Scoop and winget files point at 1.8.4. Added release jobs for packages (not yet run; `PACKAGES_TOKEN` is set, classic `public_repo`, expires 2027-12-29). NuGet lists 1.8.4 and the Homebrew and Scoop install test passed.
 
 - Docs session reported: `npm run build` passed with internal links valid. Not run: clipboard copies, elevation, opening URLs, email sending, calendar creation, HTTPS sync. `npm audit` reports 8 issues in build-time packages.
 - README leads with the one-key-for-30-bookmarks example; user decided never to ask for stars (notes in `docs/posts/launch-posts.md`; HN bans AI-written text). AI Lounge tester request posted 2026-12-29, open 30 days: https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff
