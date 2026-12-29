@@ -55,6 +55,7 @@ Last updated 2026-12-29 by "Starlight documentation site"
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
 - Tag the release commit by hash and check that a run starts: a `[skip ci]` HEAD (another session committed mid-release) silently skips the tag build.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
+- Docs versions are per minor release: before the first docs change for a new minor, save the current docs (`site/README.md`, "Versions"). `starlight-versions` needs at least one saved version, so it stays off while `site/versions.mjs` is empty.
 - A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
 - Typed Rest URL args are percent-encoded in path and query (not stored aliases or defaults; `= : , @` stay readable); host-part values reject `/ \ ? # @`. This is not a sandbox: the same account can still read or change the entry. Versions before 1.8.0 insert args as typed.

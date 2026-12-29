@@ -1,16 +1,26 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
+import starlightVersions from 'starlight-versions';
+import { readFileSync } from 'node:fs';
+import { versions } from './versions.mjs';
+
+// The docs publish with a release, so they are labelled with its minor version.
+const csproj = readFileSync(new URL('../Opener/Opener.csproj', import.meta.url), 'utf8');
+const current = csproj.match(/<Version>(\d+\.\d+)/)[1];
 
 export default defineConfig({
   site: 'https://chkrishna2001.github.io',
   base: '/openertool',
   integrations: [
     starlight({
-      title: 'Opener',
+      title: versions.length ? 'Opener' : `Opener ${current}`,
       description: 'Documentation for o, a command-line key vault that acts on what it stores.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/chkrishna2001/openertool' }],
-      plugins: [starlightLinksValidator()],
+      plugins: [
+        ...(versions.length ? [starlightVersions({ current: { label: current }, versions })] : []),
+        starlightLinksValidator(),
+      ],
       sidebar: [
         { label: 'Start here', items: ['install', 'getting-started'] },
         {
