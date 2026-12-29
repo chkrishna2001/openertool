@@ -37,7 +37,7 @@ Last updated 2026-12-28 by "test, feedback and star ask"
 
 ## Last session
 
-- README now asks newcomers to try a link first and report where they got stuck. User decided: never ask for stars. Research notes on getting people to try it are in `docs/posts/launch-posts.md` (HN bans AI-written text). Pushed to main; nothing posted.
+- README leads with the one-key-for-30-bookmarks `WebPath` example (checked with `-r` in a sandbox) and asks newcomers to try that pattern and report where they got stuck. Full Starlight docs are being built in a separate session. User decided: never ask for stars. Research notes on getting people to try it are in `docs/posts/launch-posts.md` (HN bans AI-written text). Pushed to main; nothing posted.
 - A user-facing lockout fixed (released in 1.8.2): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; The hidden prompt was checked on installed 1.8.2 in a pseudo-terminal (stale, wrong then right, three wrong, no saved password; stdout held only the value).
 
 - Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; both passed against 1.8.2. Release run succeeded; NuGet had not indexed 1.8.2 when checked. macOS runners are often never assigned, so main pushes now ask for fewer.

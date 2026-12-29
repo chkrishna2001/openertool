@@ -6,6 +6,18 @@
 
 Think of it as a secure key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
 
+**10 services × 3 environments = 30 bookmarks. Or one key.**
+
+```bash
+o add app "https://defaultspace.<app>-<env>.example.com" -t WebPath
+
+o app billing dev     # opens https://defaultspace.billing-dev.example.com
+o app orders uat      # opens https://defaultspace.orders-uat.example.com
+o app search prod     # opens https://defaultspace.search-prod.example.com
+```
+
+Service number 11 needs nothing new: just type its name. Add [short names and a default environment](#global-url-aliases--default-parameters) and it gets shorter still.
+
 Install on Windows (PowerShell), or see [all install options](#-installation):
 
 ```powershell
@@ -31,7 +43,7 @@ More short clips, one per feature: [assets/demo](assets/demo/README.md).
 
 **Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
 
-**New here? Try it with a link, not a secret.** Save one URL you open often, as in the `jira` example above, and use it for a day before you trust the tool with anything sensitive. Then please tell me the first thing that tripped you up, in [Discussions](https://github.com/chkrishna2001/openertool/discussions): I have used it my own way for 14 years, so I can't see where a new user gets stuck. Don't paste any secrets.
+**New here? No secrets needed to try it.** Take one URL pattern you use across services or environments and turn it into one key. Then please tell me the first thing that tripped you up, in [Discussions](https://github.com/chkrishna2001/openertool/discussions): I have used it my own way for 14 years, so I can't see where a new user gets stuck. Don't paste any secrets.
 
 ## Why
 
