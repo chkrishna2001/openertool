@@ -154,5 +154,5 @@ run `set-encryption` in a sandbox: it overwrites or deletes the real vault's sav
 ## More
 
 - [README](https://raw.githubusercontent.com/chkrishna2001/openertool/main/README.md): all key types, sync, encryption modes, backup and recovery
-- [Documentation site](https://chkrishna2001.github.io/openertool/): guide and schema builder
+- [Documentation site](https://chkrishna2001.github.io/openertool/): guides per key type, security, troubleshooting and a key builder
 - `o --help` and `o <command> --help`: exact options for the installed version

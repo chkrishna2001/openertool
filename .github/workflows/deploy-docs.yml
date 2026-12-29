@@ -22,19 +22,19 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
 
-      - name: Generate HTML Documentation
+      # The build also copies install.sh, install.ps1 and llms.txt to the site root.
+      - name: Build documentation site
+        working-directory: site
         run: |
-          dotnet run --project Opener/Opener.csproj --framework net10.0 -- docs -o ./public/index.html
-          cp scripts/install.sh public/install.sh
-          cp scripts/install.ps1 public/install.ps1
-          cp llms.txt public/llms.txt
+          npm ci
+          npm run build
 
       # Deploy to Local Repository GitHub Pages
       - name: Setup Pages
@@ -45,7 +45,7 @@ jobs:
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./site/dist
 
       - name: Deploy to GitHub Pages
         id: deployment

@@ -1,0 +1,17 @@
+{
+  "name": "opener-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "dev": "npm run assets && astro dev",
+    "build": "npm run assets && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.4",
+    "sharp": "^0.35.6",
+    "starlight-links-validator": "^0.27.2"
+  }
+}

@@ -41,6 +41,8 @@ o jira PROJ-123    # opens the ticket
 
 More short clips, one per feature: [assets/demo](assets/demo/README.md).
 
+Full documentation: **[chkrishna2001.github.io/openertool](https://chkrishna2001.github.io/openertool/)** (source in [`site/`](site/)).
+
 **Using Opener from an AI agent?** Run `o llms`, or read [llms.txt](llms.txt): safe commands, traps in non-interactive shells, and what each key type does when run.
 
 **New here? No secrets needed to try it.** Take one URL pattern you use across services or environments and turn it into one key. Then please tell me the first thing that tripped you up, in [Discussions](https://github.com/chkrishna2001/openertool/discussions): I have used it my own way for 14 years, so I can't see where a new user gets stuck. Don't paste any secrets.
@@ -161,7 +163,7 @@ o list -s github
 # View raw stored details of a key
 o view mykey
 
-# Open interactive HTML documentation and schema builder
+# Open the one-page guide built into the program
 o docs
 o docs -o docs.html    # write it to a file instead of opening a browser
 ```
@@ -342,11 +344,11 @@ Providers:
 - `graph`: sends directly via Microsoft Graph API — requires `o config auth-graph` (device-code login) or `o config set-provider graph --tenant-id <id> --client-id <id> --client-secret <secret>` first.
 
 #### 7. Calendar Events (`CalendarEvent`)
-Create calendar invites or schedule meetings. Value must be a valid JSON object with **camelCase** field names (`subject`, `body`, `invitees`, `durationMinutes`, `availability`, `provider`, `startTime`).
+Creates **one new** calendar event each run. It does not read or sync a calendar. Value must be a valid JSON object with **camelCase** field names (`subject`, `body`, `invitees`, `durationMinutes`, `availability`, `provider`, `startTime`).
 
 ```bash
-o add sync-meeting '{"subject":"Sync Meeting","body":"Roadmap discussion","invitees":"a@company.com,b@company.com","durationMinutes":30,"provider":"system","startTime":"tomorrow 10:00"}' -t CalendarEvent
-o sync-meeting
+o add new-standup '{"subject":"Standup","body":"Roadmap discussion","invitees":"a@company.com,b@company.com","durationMinutes":30,"provider":"system","startTime":"tomorrow 10:00"}' -t CalendarEvent
+o new-standup   # creates a new event; it does not read or sync your calendar
 ```
 
 `startTime` accepts relative inputs like `"tomorrow 10am"`, `"today 3pm"`, `"next monday 10:30"`, resolved at execution time. The `system` provider generates a local `.ics` file and opens it in your default calendar app; `graph` creates the event directly in Microsoft 365/Exchange (same `auth-graph`/`set-provider graph` setup as `EmailTemplate` above).
@@ -520,12 +522,12 @@ Destructive operations now ask for confirmation:
 ### Recovery Options
 If you lose keys (corrupted file, accidental deletion, etc.):
 
-1. **Check `.backup` folder** (next to your data file):
+1. **Check `.backup` folder** (next to your data file; on macOS the data folder is `~/Library/Application Support/Opener/`):
    ```bash
    # On Windows
    $LOCALAPPDATA\Opener\.backup\
 
-   # On Linux/macOS
+   # On Linux
    ~/.local/share/Opener/.backup/
    ```
 

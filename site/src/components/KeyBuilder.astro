@@ -1,0 +1,119 @@
+---
+const fields = {
+  Rest: [
+    ['url', 'URL', 'text', 'https://api.example.com/users/{0}'],
+    ['method', 'Method', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']],
+    ['headers', 'Headers, one "Name: value" per line', 'area', 'Authorization: Bearer {{key:api-token}}'],
+    ['body', 'Body', 'area', ''],
+    ['params', 'Fill arguments in headers and body', 'check'],
+  ],
+  EmailTemplate: [
+    ['to', 'To', 'text', 'oncall@example.com'],
+    ['cc', 'Cc', 'text', ''],
+    ['bcc', 'Bcc', 'text', ''],
+    ['subject', 'Subject', 'text', 'Alert: <level>'],
+    ['body', 'Body', 'area', 'Details: <details>'],
+    ['attachmentPath', 'Attachment path', 'text', ''],
+    ['provider', 'Provider', ['system', 'smtp', 'graph']],
+  ],
+  CalendarEvent: [
+    ['subject', 'Subject', 'text', 'Standup <team>'],
+    ['body', 'Description', 'text', 'Daily standup'],
+    ['invitees', 'Invitees, comma separated', 'text', 'a@example.com'],
+    ['durationMinutes', 'Duration in minutes', 'number', '30'],
+    ['availability', 'Availability', ['busy', 'free', 'tentative', 'oof']],
+    ['startTime', 'Start time', 'text', 'tomorrow 10:00'],
+    ['provider', 'Provider', ['system', 'graph']],
+  ],
+} as const;
+---
+
+<div class="builder not-content">
+  <label>Key type
+    <select id="kb-type">{Object.keys(fields).map((t) => <option>{t}</option>)}</select>
+  </label>
+  <label>Key name <input id="kb-name" placeholder="my-key" /></label>
+  {Object.entries(fields).map(([type, list]) => (
+    <fieldset data-type={type}>
+      {list.map(([id, label, kind, hint]: readonly any[]) => (
+        <label class={kind === 'check' ? 'check' : ''}>
+          {label}
+          {Array.isArray(kind) ? (
+            <select name={id}>{kind.map((o: string) => <option>{o}</option>)}</select>
+          ) : kind === 'area' ? (
+            <textarea name={id} rows="3" placeholder={hint}></textarea>
+          ) : (
+            <input name={id} type={kind === 'check' ? 'checkbox' : kind} placeholder={hint} />
+          )}
+        </label>
+      ))}
+    </fieldset>
+  ))}
+  <p>Save as <code id="kb-file">my-key.json</code>:</p>
+  <pre><code id="kb-json"></code></pre>
+  <button type="button" data-copy="kb-json">Copy JSON</button>
+  <p>Then run:</p>
+  <pre><code id="kb-command"></code></pre>
+  <button type="button" data-copy="kb-command">Copy command</button>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.builder');
+  if (root) {
+    const type = root.querySelector<HTMLSelectElement>('#kb-type')!;
+    const name = root.querySelector<HTMLInputElement>('#kb-name')!;
+    const render = () => {
+      const data: Record<string, unknown> = {};
+      root.querySelectorAll('fieldset').forEach((set) => {
+        set.hidden = set.dataset.type !== type.value;
+        if (set.hidden) return;
+        set.querySelectorAll<HTMLInputElement>('[name]').forEach((field) => {
+          if (field.type === 'checkbox') {
+            if (field.checked) data[field.name] = true;
+          } else if (field.name === 'headers') {
+            const headers: Record<string, string> = {};
+            for (const line of field.value.split('\n')) {
+              const at = line.indexOf(':');
+              if (at > 0) headers[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+            }
+            if (Object.keys(headers).length) data.headers = headers;
+          } else if (field.name === 'durationMinutes') {
+            data[field.name] = parseInt(field.value, 10) || 30;
+          } else if (field.value) {
+            data[field.name] = field.value;
+          }
+        });
+      });
+      const key = name.value.trim().replace(/\s+/g, '-') || 'my-key';
+      const quoted = /^[\w.-]+$/.test(key) ? key : `'${key.replace(/'/g, '')}'`;
+      root.querySelector('#kb-file')!.textContent = `${key}.json`;
+      root.querySelector('#kb-json')!.textContent = JSON.stringify(data, null, 2);
+      root.querySelector('#kb-command')!.textContent = `o add ${quoted} --from-file ${key}.json -t ${type.value}`;
+    };
+    root.addEventListener('input', render);
+    root.addEventListener('change', render);
+    root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+      button.addEventListener('click', () => {
+        navigator.clipboard.writeText(root.querySelector(`#${button.dataset.copy}`)!.textContent ?? '');
+      });
+    });
+    render();
+  }
+</script>
+
+<style>
+  .builder, .builder fieldset { display: flex; flex-direction: column; gap: 0.75rem; }
+  .builder fieldset { border: 1px solid var(--sl-color-gray-5); padding: 1rem; }
+  .builder fieldset[hidden] { display: none; }
+  .builder label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; }
+  .builder label.check { flex-direction: row-reverse; justify-content: flex-end; gap: 0.5rem; }
+  .builder input, .builder select, .builder textarea {
+    font: inherit; font-weight: 400; padding: 0.4rem 0.6rem;
+    color: var(--sl-color-text); background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-4);
+  }
+  .builder pre { padding: 0.75rem; overflow-x: auto; background: var(--sl-color-gray-6); }
+  .builder button {
+    align-self: flex-start; cursor: pointer; padding: 0.3rem 0.8rem;
+    color: var(--sl-color-text); background: var(--sl-color-gray-6); border: 1px solid var(--sl-color-gray-4);
+  }
+</style>
