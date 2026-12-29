@@ -303,3 +303,60 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/deploy-docs.yml
+
+  # Homebrew and Scoop read Formula/ and bucket/ from main, so the release writes them there.
+  # main requires pull requests, which GITHUB_TOKEN cannot bypass: PACKAGES_TOKEN is the
+  # owner's classic token with the public_repo scope.
+  packages:
+    name: Update Homebrew and Scoop
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+    - name: Require the token
+      env:
+        TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      run: |
+        [ -n "$TOKEN" ] || { echo "::error::Add the PACKAGES_TOKEN secret, then rerun the failed jobs."; exit 1; }
+    - uses: actions/checkout@v4
+      with:
+        ref: main
+        token: ${{ secrets.PACKAGES_TOKEN }}
+    - name: Point the package files at this release
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        bash scripts/update-packages.sh "$version"
+        if git diff --quiet; then exit 0; fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -am "release: point Homebrew, Scoop and winget at $version [skip ci]"
+        git push origin main
+
+  package-tests:
+    name: Test Homebrew and Scoop
+    needs: packages
+    uses: ./.github/workflows/packages.yml
+    with:
+      ref: main
+
+  winget:
+    name: Submit to winget
+    needs: publish
+    runs-on: windows-latest
+    steps:
+    - name: Open a pull request on microsoft/winget-pkgs
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      run: |
+        gh api repos/microsoft/winget-pkgs/contents/manifests/c/chkrishna2001/Opener *> $null
+        if ($LASTEXITCODE -ne 0) {
+          Write-Output "::warning::chkrishna2001.Opener is not in winget-pkgs yet (first submission not merged); nothing submitted."
+          exit 0
+        }
+        if (-not $env:TOKEN) { throw 'Add the PACKAGES_TOKEN secret, then rerun the failed jobs.' }
+        $version = $env:GITHUB_REF_NAME.TrimStart('v')
+        $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME"
+        Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+        ./wingetcreate.exe update chkrishna2001.Opener --version $version --urls "$base/opener-windows-x64.zip" "$base/opener-windows-arm64.zip" --submit --token $env:TOKEN
+        exit $LASTEXITCODE
