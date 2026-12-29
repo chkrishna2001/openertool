@@ -1,0 +1,45 @@
+---
+title: Opener
+description: A command-line key vault that acts on what it stores.
+template: splash
+hero:
+  tagline: Store a link, secret, script or API call once. Use it by name with <code>o</code>.
+  actions:
+    - text: Install
+      link: /openertool/install/
+      icon: right-arrow
+    - text: Getting started
+      link: /openertool/getting-started/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+```bash
+o add jira "https://your-company.atlassian.net/browse/{0}" -t WebPath
+o jira PROJ-123    # opens the ticket
+```
+
+`o` is a cross-platform CLI for Windows, Linux and macOS. It keeps keys in an encrypted file on your
+machine and does something with each one when you call it: open a URL, run a program, copy a secret,
+call an HTTP API, draft an email, create a calendar event, produce a 2FA code or fill in a text template.
+
+These docs describe **Opener 1.8.2** (`o --version`).
+
+<CardGrid>
+  <Card title="Encrypted on disk" icon="document">
+    Keys and values are stored encrypted. Read [what that protects and what it does not](/openertool/vault/security/).
+  </Card>
+  <Card title="Acts on your keys" icon="rocket">
+    Nine [key types](/openertool/key-types/), each with its own behaviour when run.
+  </Card>
+  <Card title="Scripts and agents" icon="laptop">
+    `o <key> -r` hands a value to another command. See [agents and scripts](/openertool/guides/agents-and-scripts/).
+  </Card>
+  <Card title="Your own sync" icon="random">
+    Move the encrypted vault with [a git remote you control](/openertool/vault/sync/).
+  </Card>
+</CardGrid>
+
+New here? [Try it with a link, not a secret](/openertool/getting-started/), and tell us the first thing that
+tripped you up in [Discussions](https://github.com/chkrishna2001/openertool/discussions). Don't paste any secrets.

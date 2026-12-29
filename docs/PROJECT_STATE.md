@@ -1,15 +1,17 @@
 # Project State
 
-Last updated 2026-12-28 by "test, feedback and star ask"
+Last updated 2026-12-29 by "Starlight documentation site"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
 - C# / .NET (`net8.0;net10.0`), Native AOT publish (`PublishAot`), Spectre.Console UI, System.CommandLine. Also shipped as a NuGet global tool.
 - Build/test: `dotnet test Opener.Tests/Opener.Tests.csproj`. Integration: `tests/integration_test.{sh,ps1}` (sandboxed via `OPENER_HOME` / `OPENER_DATA_DIR`).
 - Release: `.github/workflows/publish.yml` (tests, AOT binaries, NuGet); `aot-validation.yml`; `deploy-docs.yml`. Installers in `scripts/`.
+- Docs site: Astro Starlight in `site/` (`npm ci`, `npm run build`, `npm run preview`; base `/openertool/`). The build copies `scripts/install.*` and `llms.txt` into the site root and fails on a broken internal link.
 
 ## Done
-- `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by `deploy-docs.yml`.
+- Full docs site written and checked against 1.8.2 in a sandbox (on branch `claude/busy-bose-805844`; not merged, pushed or published: the user reviews it locally first). `publish.yml` ignores `site/**`.
+- `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
 - Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
@@ -28,7 +30,11 @@ Last updated 2026-12-28 by "test, feedback and star ask"
 
 - Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. After each release run `scripts/update-packages.sh <version>` and push. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, waiting on Microsoft validation and review; `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
-- Docs are shallow (user, 2026-12-28): per-type guides with run examples; say CalendarEvent creates an event and does not sync a calendar (README example key `sync-meeting` misleads). Site today is one page from `o docs`; a Markdown site generator (VitePress suggested) is not yet decided.
+- Sync conflict is a dead end: after both sides change, `o sync push` and `o sync pull` both fail, although `sync status` says either works. Workaround is in the site's sync page (export, delete `~/.opener/sync-repo`, pull, import, push).
+- `Rest` output is wrapped at 80 columns when piped, which breaks long JSON strings; `-r` prints no bare body.
+- `{{key:}}` values are not JSON-escaped in bodies, so a password with `"` or `\` must be stored escaped.
+- CalendarEvent start times it cannot read become a wrong time silently (`in 2 hours` -> 02:00 today, `tomorrow at 3` -> 03:00).
+- `o docs` still generates its own page (`DocsHtmlGenerator.cs`), which will drift from the site; consider making it open the site URL (user's call).
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - A locked vault prints its error twice (an `Error: Error loading keys: ...` line, then the message again); seen on 1.8.2 with `o <key> -r`.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
@@ -37,10 +43,8 @@ Last updated 2026-12-28 by "test, feedback and star ask"
 
 ## Last session
 
-- README now asks newcomers to try a link first and report where they got stuck. User decided: never ask for stars. Research notes on getting people to try it are in `docs/posts/launch-posts.md` (HN bans AI-written text). Pushed to main; nothing posted.
-- A user-facing lockout fixed (released in 1.8.2): per-`OPENER_HOME` credential slots, password saved only after it opens the vault, `set-encryption portable` accepts a pulled vault. 205 tests pass on net8.0 and net10.0; The hidden prompt was checked on installed 1.8.2 in a pseudo-terminal (stale, wrong then right, three wrong, no saved password; stdout held only the value).
-
-- Released 1.8.2 (tag `v1.8.2` = `4b5fc81`; lockout fix). `packages.yml` installs through Homebrew on macOS and Scoop on Windows and runs the integration tests; both passed against 1.8.2. Release run succeeded; NuGet had not indexed 1.8.2 when checked. macOS runners are often never assigned, so main pushes now ask for fewer.
+- Built the Starlight docs in `site/` and replaced the one-page deploy in `deploy-docs.yml`; fixed the README `sync-meeting` example and macOS vault path. `npm run build` passed with all internal links valid; installers and `llms.txt` match their sources; the published `Rest` examples ran against `site/public/demo-api.mjs`. Not run: clipboard copies, elevation, opening URLs, email sending, calendar creation, HTTPS sync. The workflow itself has not run on GitHub. `npm audit` reports 8 issues in build-time packages.
+- Earlier: README asks newcomers to try a link first (user: never ask for stars; notes in `docs/posts/launch-posts.md`). Released 1.8.2 (tag `v1.8.2` = `4b5fc81`, lockout fix); `packages.yml` passed Homebrew and Scoop installs against it.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
@@ -69,4 +73,6 @@ Last updated 2026-12-28 by "test, feedback and star ask"
 - Both Linux AOT binaries build on 22.04 runners, so they need glibc 2.35+ (RHEL 9, at 2.34, is older). Keep the runners pinned; `ubuntu-latest` raises the floor silently.
 - NuGet push uses Trusted Publishing (`NuGet/login@v1`, user `chkrishna2001`, job needs `id-token: write`); the nuget.org policy must name repo `chkrishna2001/openertool` and workflow `publish.yml`. Renaming the workflow file breaks publishing until the policy is updated. The old `NUGET_API_KEY` secret expired 2026-11 and is no longer used.
 - Re-running a failed job uses the workflow file from the tagged commit; a workflow fix needs the tag moved (or a new version).
+- macOS vault is `~/Library/Application Support/Opener/` (.NET 8+), not `~/.local/share`.
+- Docs pages quote real CLI output: re-check `site/` when behaviour or messages change, and bump the version on its landing and commands pages with each release.
 - Docs deploy sometimes fails with "No artifacts named github-pages" right after a successful upload; start a fresh run (`gh workflow run deploy-docs.yml --ref vx.y.z`, the released tag), since re-running the same run then finds two artifacts.
