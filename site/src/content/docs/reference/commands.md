@@ -1,6 +1,6 @@
 ---
 title: Commands and flags
-description: Every command and option in Opener 1.8.3.
+description: Every command and option in Opener 1.8.4.
 ---
 
 `o --help` and `o <command> --help` show the options of your installed version.
@@ -68,7 +68,7 @@ With no key, `o` opens the [picker](/openertool/guides/picker/).
 | Command | Does |
 |---|---|
 | `o llms` | print the reference for agents and scripts |
-| `o docs` | generate a one-page HTML guide built into the program and open it (`-o <file>` to save). This site is the fuller documentation. |
+| `o docs` | open this website in your browser and print its address. |
 
 ## Exit codes
 

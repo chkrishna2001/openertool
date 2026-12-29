@@ -60,7 +60,7 @@ public class OpenerRootCommand : RootCommand
         AddCommand(new DeleteCommand(storageService, console, configService, gitSyncService));
         AddCommand(new ListCommand(storageService, console));
         AddCommand(new ViewCommand(storageService, console));
-        AddCommand(new DocsCommand(configService, console));
+        AddCommand(new DocsCommand(console));
         AddCommand(new LlmsCommand(console));
         AddCommand(new BackupCommand(configService, storageService, console));
         AddCommand(new ExportCommand(storageService, console));

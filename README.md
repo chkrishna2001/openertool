@@ -163,9 +163,8 @@ o list -s github
 # View raw stored details of a key
 o view mykey
 
-# Open the one-page guide built into the program
+# Open the documentation website
 o docs
-o docs -o docs.html    # write it to a file instead of opening a browser
 ```
 
 ### Key Types & Examples

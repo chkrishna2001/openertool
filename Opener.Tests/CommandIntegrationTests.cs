@@ -522,13 +522,15 @@ public class CommandIntegrationTests
     }
 
     [Fact]
-    public async Task DocsCommand_GeneratesAndOpensDocs()
+    public async Task DocsCommand_PrintsAndOpensTheDocumentationSite()
     {
-        var parser = CreateParser();
-        var exitCode = await parser.InvokeAsync("docs");
+        var opened = new List<string>();
+
+        var exitCode = await new DocsCommand(_testConsole, opened.Add).InvokeAsync("");
 
         Assert.Equal(0, exitCode);
-        Assert.Contains("Generating documentation", _testConsole.Output);
+        Assert.Equal(DocsCommand.SiteUrl, Assert.Single(opened));
+        Assert.Contains("github.io/openertool", _testConsole.Output);
     }
 
     [Fact]

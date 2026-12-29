@@ -19,7 +19,7 @@ Last updated 2026-12-29 by "Starlight documentation site"
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
-- Interactive picker (`o` with no args), backups, `o docs` generated HTML page.
+- Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 - Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published. `docs/video/opener-short.mp4` is a local 30 s cut (open, copy, run, call, with crossfades), rendered from a scratch copy whose Jira scene shows `o jira PROJ-123` opening a browser instead of `-r`; that scene edit is not in the repo. The cut is committed as `assets/opener-30s.mp4` and `.gif` (the README top image; `assets/demo.gif` stays for the Terminal Trove link). The posted full video and its source are unchanged.
 - Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
@@ -34,7 +34,6 @@ Last updated 2026-12-29 by "Starlight documentation site"
 - `Rest` output is wrapped at 80 columns when piped, which breaks long JSON strings; `-r` prints no bare body.
 - `{{key:}}` values are not JSON-escaped in bodies, so a password with `"` or `\` must be stored escaped.
 - CalendarEvent start times it cannot read become a wrong time silently (`in 2 hours` -> 02:00 today, `tomorrow at 3` -> 03:00).
-- `o docs` still generates its own page (`DocsHtmlGenerator.cs`), which will drift from the site; consider making it open the site URL (user's call).
 - `o delete` without `-y` still fails with a raw exception when there is no terminal.
 - A locked vault prints its error twice (an `Error: Error loading keys: ...` line, then the message again); seen on 1.8.2 with `o <key> -r`.
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
