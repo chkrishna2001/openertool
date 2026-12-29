@@ -42,7 +42,8 @@ Last updated 2026-12-29 by "Starlight documentation site"
 
 ## Last session
 
-- Merged the Starlight docs (`site/`) into main. Publishing is unchanged: the docs deploy after the NuGet publish on a `v*` tag (or by hand), so the new site is not live until the next release.
+- Released 1.8.3 (docs site) and 1.8.4 (`o docs` opens the site); Homebrew, Scoop and winget files point at 1.8.4. Added release jobs for packages; not yet run, and `PACKAGES_TOKEN` must be created by the user. NuGet had not indexed 1.8.4 when checked.
+
 - Docs session reported: `npm run build` passed with internal links valid. Not run: clipboard copies, elevation, opening URLs, email sending, calendar creation, HTTPS sync. `npm audit` reports 8 issues in build-time packages.
 - README leads with the one-key-for-30-bookmarks example; user decided never to ask for stars (notes in `docs/posts/launch-posts.md`; HN bans AI-written text). AI Lounge tester request posted 2026-12-29, open 30 days: https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff
 - Released 1.8.2 (tag `v1.8.2` = `4b5fc81`, lockout fix); `packages.yml` passed Homebrew and Scoop installs against it.
