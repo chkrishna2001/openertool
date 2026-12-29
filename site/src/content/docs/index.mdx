@@ -3,7 +3,8 @@ title: Opener
 description: A command-line key vault that acts on what it stores.
 template: splash
 hero:
-  tagline: Store a link, secret, script or API call once. Use it by name with <code>o</code>.
+  title: One key instead of 30 bookmarks
+  tagline: Ten services in three environments, one URL pattern. Save the pattern once and tell <code>o</code> which one you want.
   actions:
     - text: Install
       link: /openertool/install/
@@ -15,10 +16,26 @@ hero:
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
+Save one key, then say what short forms mean and which environment is the usual one:
+
 ```bash
-o add jira "https://your-company.atlassian.net/browse/{0}" -t WebPath
-o jira PROJ-123    # opens the ticket
+o add app "https://defaultspace.<app>-<env>.example.com" -t WebPath
+o config set-url-aliases env d=dev u=uat p=prod
+o config set-default-params env dev
 ```
+
+Every service in every environment is now one short command:
+
+| You type | Opens |
+|---|---|
+| `o app billing` | `https://defaultspace.billing-dev.example.com` |
+| `o app orders u` | `https://defaultspace.orders-uat.example.com` |
+| `o app app=search env=p` | `https://defaultspace.search-prod.example.com` |
+
+A new service needs nothing added: `o app invoices` already works. Add `-r` to print the URL instead of
+opening it. [How placeholders, aliases and defaults work](/openertool/key-types/web-path/#one-key-for-many-urls).
+
+## More than links
 
 `o` is a cross-platform CLI for Windows, Linux and macOS. It keeps keys in an encrypted file on your
 machine and does something with each one when you call it: open a URL, run a program, copy a secret,

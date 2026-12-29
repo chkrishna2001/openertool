@@ -43,6 +43,7 @@ Last updated 2026-12-29 by "Starlight documentation site"
 
 ## Last session
 
+- Docs home and WebPath pages now lead with "one key instead of 30 bookmarks" (`<app>-<env>` with global aliases and default; commands run in a sandbox).
 - Built the Starlight docs in `site/` and replaced the one-page deploy in `deploy-docs.yml`; fixed the README `sync-meeting` example and macOS vault path. `npm run build` passed with all internal links valid; installers and `llms.txt` match their sources; the published `Rest` examples ran against `site/public/demo-api.mjs`. Not run: clipboard copies, elevation, opening URLs, email sending, calendar creation, HTTPS sync. The workflow itself has not run on GitHub. `npm audit` reports 8 issues in build-time packages.
 - Earlier: README asks newcomers to try a link first (user: never ask for stars; notes in `docs/posts/launch-posts.md`). Released 1.8.2 (tag `v1.8.2` = `4b5fc81`, lockout fix); `packages.yml` passed Homebrew and Scoop installs against it.
 

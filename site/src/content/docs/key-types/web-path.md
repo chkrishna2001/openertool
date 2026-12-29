@@ -3,6 +3,36 @@ title: WebPath
 description: Open long URLs by a short name, with arguments.
 ---
 
+## One key for many URLs
+
+Ten services in three environments would be 30 bookmarks. When they share a pattern, save the pattern:
+
+```bash
+o add app "https://defaultspace.<app>-<env>.example.com" -t WebPath
+o config set-url-aliases env d=dev u=uat p=prod
+o config set-default-params env dev
+```
+
+```text
+$ o app billing -r
+https://defaultspace.billing-dev.example.com
+
+$ o app orders u -r
+https://defaultspace.orders-uat.example.com
+
+$ o app app=search env=p -r
+https://defaultspace.search-prod.example.com
+```
+
+Without `-r`, each command opens the page in your browser.
+
+- `<app>` takes the first argument. `<env>` takes the second, or the default `dev`.
+- The alias turns `u` into `uat` and `p` into `prod`.
+- `name=value` lets you give them in any order.
+
+The two `config` lines apply to **every** key that uses `<env>`, on this machine only. To keep them with
+one key, use [per-key aliases and defaults](/openertool/guides/placeholders/#aliases-and-defaults).
+
 ## What it does
 
 Fills in any [placeholders](/openertool/guides/placeholders/) and opens the result with your system's
