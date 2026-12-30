@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "no vault creation on read-only commands"
+Last updated 2026-12-30 by "1.8.6 pushed, tag pending"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -13,7 +13,7 @@ Last updated 2026-12-30 by "no vault creation on read-only commands"
 - Full docs site written and checked against 1.8.2 in a sandbox (live at https://chkrishna2001.github.io/openertool/). `publish.yml` ignores `site/**`.
 - `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
-- No command creates `opener.dat` or its folder until something is saved (unreleased; 1.8.5 and earlier create both on every run).
+- No command creates `opener.dat` or its folder until something is saved (1.8.6, not tagged yet; 1.8.5 and earlier create both on every run).
 - Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
@@ -31,6 +31,7 @@ Last updated 2026-12-30 by "no vault creation on read-only commands"
 
 - Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, waiting on Microsoft validation and review; `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
+- Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 - Sync conflict is a dead end: after both sides change, `o sync push` and `o sync pull` both fail, although `sync status` says either works. Workaround is in the site's sync page (export, delete `~/.opener/sync-repo`, pull, import, push).
 - `Rest` output is wrapped at 80 columns when piped, which breaks long JSON strings; `-r` prints no bare body.
 - `{{key:}}` values are not JSON-escaped in bodies, so a password with `"` or `\` must be stored escaped.
@@ -43,12 +44,12 @@ Last updated 2026-12-30 by "no vault creation on read-only commands"
 
 ## Last session
 
-- Read-only commands no longer create an empty vault (`StorageService.Initialize` and the folder creation in `GetDataFilePath` removed). Unreleased, not pushed. 217 unit tests per TFM and `tests/integration_test.ps1` pass on Windows; not run on Linux. Its `open a URL` step opens a real browser window.
-- Released 1.8.5 (tag `v1.8.5` = `6b379be`): the missing-`HOME` fix, and macOS CI moved to `macos-26-intel` (arm64 only on tags). Tag run 52683207533 all green, including macOS .NET 8 and 10 on Intel and arm64, Homebrew and Scoop installs; 208 unit tests per TFM passed on macOS. 8 GitHub release assets; NuGet push accepted (not yet listed 10 minutes later: check `dotnet tool search com.chirravuris.opener`); winget step skipped (PR 518553 still open).
+- Pushed `a8bc691` (version 1.8.6: no empty vault on read-only commands, docs corrected). 217 unit tests per TFM pass on Windows. Main runs green: integration tests on Linux, macOS (Intel) and Windows for .NET 8 and 10 (run 52704611331), AOT builds (run 52704611300).
+- **Not released:** tag `v1.8.6` does not exist. Claude Code auto mode blocked the tag command; it needs the user.
 - Still open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
-- Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
+- Release 1.8.6: tag `a8bc691` as `v1.8.6` and push the tag (user approval needed). Done when the GitHub release has its assets, NuGet lists 1.8.6 and the release job's package commit is pulled.
 
 ## Decisions & gotchas
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
