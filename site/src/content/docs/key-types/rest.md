@@ -191,7 +191,8 @@ never encoded.
 
 ## Common mistakes
 
-- **Putting a token in the URL** with `{{key:...}}`: the resolved URL is printed on screen. Use a header.
+- **Typing a token into the URL** itself: it is printed with every run. Store it in a `Data` key and
+  refer to it with `{{key:...}}`, which is printed as written (from 1.8.7).
 - **Inlining secrets** in the JSON: `o list` shows the start of a `Rest` value unmasked.
 - **Writing `{{api-password}}`** instead of `{{key:api-password}}`: the first means a chain variable.
 - **Typing the JSON inline** and fighting shell quoting. Use `--from-file`.

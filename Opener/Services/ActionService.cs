@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Text;
@@ -518,39 +519,58 @@ public class ActionService : IActionService
                 WriteWarnings(resolved.Warnings);
 
                 var url = resolved.Value;
+                // Printed instead of the url: the template as written with only the CLI args filled,
+                // so {{key:name}} and {{var}} values never reach the terminal or a log.
+                var shownUrl = UrlTemplateResolver.ResolveSinglePass(
+                    step.Url, args, conf?.GlobalUrlAliases, conf?.GlobalDefaultParams, key.UrlAliases, key.DefaultParams,
+                    placeholders: true, resolveDoubleBrace: null, shared: argValues, isUrl: true).Value;
                 var method = string.IsNullOrWhiteSpace(step.Method) ? "GET" : step.Method;
-                AnsiConsole.MarkupLine($"{stepLabel}[blue]{method}[/] {Markup.Escape(url)}");
+                AnsiConsole.MarkupLine($"{stepLabel}[blue]{method}[/] {Markup.Escape(shownUrl)}");
 
-                var request = new HttpRequestMessage(new HttpMethod(method), url);
+                // .NET's error messages can quote the url (host and port, scheme) or the content type.
+                var hideErrorText = url != shownUrl || (step.Headers?.Any(h =>
+                    h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) && h.Value.Contains("{{")) ?? false);
 
-                string? contentType = null;
-                if (step.Headers != null)
+                HttpCallResult result;
+                try
                 {
-                    foreach (var (headerName, headerValue) in step.Headers)
+                    var request = new HttpRequestMessage(new HttpMethod(method), url);
+
+                    string? contentType = null;
+                    if (step.Headers != null)
                     {
-                        var resolvedHeader = ResolveRestText(headerValue, args, conf, key, vars, vaultKeys, step.Params, argValues, isBody: step.Params);
-                        WriteWarnings(resolvedHeader.Warnings);
-                        var resolvedHeaderValue = resolvedHeader.Value;
-                        if (headerName.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                        foreach (var (headerName, headerValue) in step.Headers)
                         {
-                            contentType = resolvedHeaderValue;
-                        }
-                        else
-                        {
-                            request.Headers.TryAddWithoutValidation(headerName, resolvedHeaderValue);
+                            var resolvedHeader = ResolveRestText(headerValue, args, conf, key, vars, vaultKeys, step.Params, argValues, isBody: step.Params);
+                            WriteWarnings(resolvedHeader.Warnings);
+                            var resolvedHeaderValue = resolvedHeader.Value;
+                            if (headerName.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                            {
+                                contentType = resolvedHeaderValue;
+                            }
+                            else
+                            {
+                                request.Headers.TryAddWithoutValidation(headerName, resolvedHeaderValue);
+                            }
                         }
                     }
-                }
 
-                if (!string.IsNullOrEmpty(step.Body))
+                    if (!string.IsNullOrEmpty(step.Body))
+                    {
+                        var mediaType = contentType ?? "application/json";
+                        var resolvedBody = ResolveRestText(step.Body, args, conf, key, vars, vaultKeys, step.Params, argValues, BodyEscaper(mediaType), isBody: step.Params);
+                        WriteWarnings(resolvedBody.Warnings);
+                        request.Content = new StringContent(resolvedBody.Value, Encoding.UTF8, mediaType);
+                    }
+
+                    result = await _httpRequestSender.SendAsync(request);
+                }
+                catch (Exception ex) when (hideErrorText)
                 {
-                    var mediaType = contentType ?? "application/json";
-                    var resolvedBody = ResolveRestText(step.Body, args, conf, key, vars, vaultKeys, step.Params, argValues, BodyEscaper(mediaType), isBody: step.Params);
-                    WriteWarnings(resolvedBody.Warnings);
-                    request.Content = new StringContent(resolvedBody.Value, Encoding.UTF8, mediaType);
+                    CliOutput.Fail(AnsiConsole.Console, $"[red]Rest Error:[/] {Markup.Escape(DescribeWithoutUrl(ex))}");
+                    return;
                 }
 
-                var result = await _httpRequestSender.SendAsync(request);
                 lastContent = result.Body;
 
                 AnsiConsole.MarkupLine($"{stepLabel}Status: {result.StatusCode}");
@@ -592,6 +612,19 @@ public class ActionService : IActionService
         {
             CliOutput.Fail(AnsiConsole.Console, $"[red]Rest Error:[/] {Markup.Escape(ex.Message)}");
         }
+    }
+
+    /// <summary>
+    /// What went wrong, for a request whose url holds stored values: the socket or HTTP error
+    /// without the text .NET builds around it, which can contain parts of the url.
+    /// </summary>
+    private static string DescribeWithoutUrl(Exception ex)
+    {
+        var reason = ex.GetBaseException() is SocketException socket
+            ? socket.Message
+            : ex is HttpRequestException http ? http.HttpRequestError.ToString() : ex.GetType().Name;
+
+        return $"The request could not be sent: {reason} (details hidden because the request holds stored values).";
     }
 
     /// <summary>

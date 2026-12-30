@@ -87,8 +87,9 @@ What `-r` prints by type:
 | `EmailTemplate` | filled body | sends or drafts the email |
 | `CalendarEvent` | subject, start time, body | creates the event |
 
-A `Rest` run prints the resolved URL, so a secret placed in a URL through `{{key:name}}` is
-shown. Keep tokens in headers.
+A `Rest` run prints the URL with arguments filled but `{{key:name}}` and `{{var}}` as written, so a
+URL that is itself a secret (a webhook) can live in a `Data` key. From 1.8.7; 1.8.6 and earlier
+print the secret. The response body is printed as the server sends it.
 
 ## Arguments
 

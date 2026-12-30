@@ -44,4 +44,5 @@ a server is never scanned for `{{key:...}}`, so a response cannot make Opener se
 ## Common mistakes
 
 - Renaming or deleting a key that others refer to. Nothing warns you until the next run.
-- Referring to a secret from a `url`: the resolved URL is printed.
+- Expecting 1.8.6 or earlier to hide a secret referred to from a `url`: those versions print the resolved
+  URL. From 1.8.7 a run prints `{{key:name}}` and `{{var}}` as written.

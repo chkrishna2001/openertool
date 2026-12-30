@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "released 1.8.6"
+Last updated 2026-12-30 by "fix issue #1: Rest URL secrets not printed"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -18,6 +18,7 @@ Last updated 2026-12-30 by "released 1.8.6"
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
+- A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (unreleased, issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
@@ -43,14 +44,15 @@ Last updated 2026-12-30 by "released 1.8.6"
 
 ## Last session
 
-- Released 1.8.6 (tag `v1.8.6` = `a8bc691`): no empty vault on read-only commands. Run 52706839384 green on attempt 4; integration tests passed on Linux, Windows and macOS (Intel and arm64), .NET 8 and 10; 217 unit tests per TFM on Windows. 8 GitHub release assets, NuGet lists 1.8.6, Homebrew and Scoop updated and tested (`0575978`), docs site shows 1.8.6.
-- Attempts 1-3 failed only because GitHub never assigned an arm64 macOS runner to the .NET 10 test.
-- Still open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
+- Fixed issue #1 (`Rest` printed `{{key:}}` secrets in the URL), committed on main, not pushed; the issue is still open and uncommented. 228 unit tests per TFM pass on Windows (11 new in `RestSecretOutputTests`); integration tests not run.
+- 1.8.6 is the latest release (tag `v1.8.6` = `a8bc691`). AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
+- The fix needs a release (docs and `llms.txt` say "from 1.8.7"): push, issue reply and release wait for the user's OK.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- Never print a resolved Rest URL or, for a request holding stored values, an exception's text: build display text from the template, not by searching the result for secrets. Response bodies and stored URL aliases/defaults are printed as they are.
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
 - Get the home directory only through `ExecutionContextHelper.GetHomeDirectory()`: plain `GetFolderPath` returns "" on Linux/macOS for a missing `HOME`. The local-mode machine key is always `$HOME/.opener/.machine_key`, whatever `OPENER_HOME` says.
 - Tag the release commit by hash and check that a run starts: a `[skip ci]` HEAD (another session committed mid-release) silently skips the tag build.
