@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-29 by "Starlight documentation site"
+Last updated 2026-12-30 by "missing HOME fix"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -42,17 +42,15 @@ Last updated 2026-12-29 by "Starlight documentation site"
 
 ## Last session
 
-- Released 1.8.3 (docs site) and 1.8.4 (`o docs` opens the site); Homebrew, Scoop and winget files point at 1.8.4. Added release jobs for packages (not yet run; `PACKAGES_TOKEN` is set, classic `public_repo`, expires 2027-12-29). NuGet lists 1.8.4 and the Homebrew and Scoop install test passed.
-
-- Docs session reported: `npm run build` passed with internal links valid. Not run: clipboard copies, elevation, opening URLs, email sending, calendar creation, HTTPS sync. `npm audit` reports 8 issues in build-time packages.
-- README leads with the one-key-for-30-bookmarks example; user decided never to ask for stars (notes in `docs/posts/launch-posts.md`; HN bans AI-written text). AI Lounge tester request posted 2026-12-29, open 30 days: https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff
-- Released 1.8.2 (tag `v1.8.2` = `4b5fc81`, lockout fix); `packages.yml` passed Homebrew and Scoop installs against it.
+- Fixed the missing-`HOME` bug on Linux/macOS (startup crash; machine key created under the current directory). CHANGELOG `[Unreleased]`, not pushed or released. `dotnet test` on Windows: 208 passed on each TFM. On Linux (`wslc`, `sdk:10.0`, net10.0 only): 208 passed, the three new tests fail without the fix, and a vault written by the old build reads with the new one. Not run on macOS.
+- Still open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
+- Get the home directory only through `ExecutionContextHelper.GetHomeDirectory()`: plain `GetFolderPath` returns "" on Linux/macOS for a missing `HOME`. The local-mode machine key is always `$HOME/.opener/.machine_key`, whatever `OPENER_HOME` says.
 - Tag the release commit by hash and check that a run starts: a `[skip ci]` HEAD (another session committed mid-release) silently skips the tag build.
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - publish.yml updates Homebrew and Scoop on main and tests them, and submits to winget once the package is in winget-pkgs; all need the `PACKAGES_TOKEN` secret (classic, `public_repo`). No manual `update-packages.sh` after a release.

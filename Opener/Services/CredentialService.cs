@@ -24,7 +24,7 @@ public static class CredentialServiceFactory
     {
         var scope = ScopeFor(
             ExecutionContextHelper.GetExecutionContextPath(),
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            ExecutionContextHelper.GetHomeDirectory());
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             return new WindowsCredentialService(purpose, scope);

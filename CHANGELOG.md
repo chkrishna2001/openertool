@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Linux and macOS: when `HOME` points to a folder that does not exist, `o` no longer crashes at startup. A `HOME` that is not a full path, or cannot be created, is reported as an ordinary error.
+- Linux and macOS: with a missing `HOME` and both `OPENER_HOME` and `OPENER_DATA_DIR` set, the machine key was created in `.opener/` under the folder `o` was run from, so a value added in one folder could not be read from another. It is now kept in `$HOME/.opener/`. **If this happened to you**, copy the `.machine_key` that decrypts your vault from that old folder's `.opener/` into `$HOME/.opener/`.
+
 ## [1.8.4] - 2026-12-29
 
 ### Changed

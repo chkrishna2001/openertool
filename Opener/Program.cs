@@ -31,14 +31,26 @@ class Program
         }
 
         // 1. Setup Services
-        var configService = new ConfigService();
-        
-        // Only Windows supported for Credential Manager currently, fallback to File on Linux
-        ICredentialService credentialService = CredentialServiceFactory.Create(); 
-        
-        IEncryptionService encryptionService = configService.IsPortableMode()
-            ? new UnlockingEncryptionService(credentialService, AskPassword)
-            : EncryptionServiceFactory.Create(configService, credentialService);
+        ConfigService configService;
+        ICredentialService credentialService;
+        IEncryptionService encryptionService;
+        try
+        {
+            configService = new ConfigService();
+
+            // Only Windows supported for Credential Manager currently, fallback to File on Linux
+            credentialService = CredentialServiceFactory.Create();
+
+            encryptionService = configService.IsPortableMode()
+                ? new UnlockingEncryptionService(credentialService, AskPassword)
+                : EncryptionServiceFactory.Create(configService, credentialService);
+        }
+        catch (Exception ex)
+        {
+            // No home directory, or one that cannot be created: nothing below can run.
+            CliOutput.Fail(AnsiConsole.Console, $"[red]{Markup.Escape(ex.Message)}[/]");
+            return 1;
+        }
 
         var storageService = new StorageService(configService, encryptionService);
         var graphAuthService = new GraphAuthService(storageService);

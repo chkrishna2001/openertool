@@ -248,7 +248,7 @@ public class MachineLocalEncryptionService : IEncryptionService
 
     public MachineLocalEncryptionService()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = ExecutionContextHelper.GetHomeDirectory();
         var dir = Path.Combine(home, ".opener");
         if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
         _keyPath = Path.Combine(dir, ".machine_key");

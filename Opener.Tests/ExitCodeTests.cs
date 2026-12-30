@@ -10,7 +10,9 @@ public sealed class ExitCodeTests : IDisposable
 
     public void Dispose() => Directory.Delete(_sandbox, true);
 
-    private (int Code, string Out, string Err) Run(params string[] args)
+    private (int Code, string Out, string Err) Run(params string[] args) => RunIn(_sandbox, null, args);
+
+    private (int Code, string Out, string Err) RunIn(string workingDirectory, string? home, params string[] args)
     {
         var psi = new ProcessStartInfo("dotnet")
         {
@@ -18,7 +20,7 @@ public sealed class ExitCodeTests : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
-            WorkingDirectory = _sandbox
+            WorkingDirectory = workingDirectory
         };
         psi.ArgumentList.Add("exec");
         // The test host's runtime may be newer than the CLI's target framework.
@@ -28,6 +30,7 @@ public sealed class ExitCodeTests : IDisposable
         foreach (var arg in args) psi.ArgumentList.Add(arg);
         psi.Environment["OPENER_HOME"] = _sandbox;
         psi.Environment["OPENER_DATA_DIR"] = _sandbox;
+        if (home != null) psi.Environment["HOME"] = home;
 
         using var process = Process.Start(psi)!;
         process.StandardInput.Close();
@@ -141,6 +144,47 @@ public sealed class ExitCodeTests : IDisposable
         Assert.Equal(0, code);
         Assert.Equal("token=s3cr3t-value", stdout.Trim());
         Assert.DoesNotContain("Keys used", stderr);
+    }
+
+    // Windows does not take the home directory from HOME.
+    [Fact]
+    public void MissingHome_KeepsTheMachineKeyThere_NotInTheCurrentDirectory()
+    {
+        if (OperatingSystem.IsWindows()) return;
+
+        var home = Path.Combine(_sandbox, "missing-home");
+        var a = Directory.CreateDirectory(Path.Combine(_sandbox, "a")).FullName;
+        var b = Directory.CreateDirectory(Path.Combine(_sandbox, "b")).FullName;
+
+        var added = RunIn(a, home, "add", "greeting", "hello");
+        Assert.True(added.Code == 0, added.Err);
+
+        var (code, stdout, stderr) = RunIn(b, home, "greeting", "-r");
+
+        Assert.True(code == 0, stderr);
+        Assert.Equal("hello", stdout.Trim());
+        Assert.False(Directory.Exists(Path.Combine(a, ".opener")));
+        Assert.False(Directory.Exists(Path.Combine(b, ".opener")));
+        Assert.True(File.Exists(Path.Combine(home, ".opener", ".machine_key")));
+    }
+
+    [Theory]
+    [InlineData("relative-home", "home directory")]
+    [InlineData("a-file/home", "a-file")] // cannot be created, even by root
+    public void UnusableHome_IsAnOrdinaryError(string home, string expected)
+    {
+        if (OperatingSystem.IsWindows()) return;
+
+        File.WriteAllText(Path.Combine(_sandbox, "a-file"), string.Empty);
+        if (home.Contains('/')) home = Path.Combine(_sandbox, home);
+
+        var (code, stdout, stderr) = RunIn(_sandbox, home, "add", "greeting", "hello");
+
+        Assert.Equal(1, code);
+        Assert.Equal(string.Empty, stdout.Trim());
+        // The console wraps long lines.
+        Assert.Contains(expected, stderr.ReplaceLineEndings(""));
+        Assert.DoesNotContain("Unhandled exception", stderr);
     }
 
     [Fact]

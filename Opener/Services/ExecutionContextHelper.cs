@@ -60,7 +60,26 @@ public static class ExecutionContextHelper
         }
 
         // Default: Global user context (installed tool or regular execution)
-        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return GetHomeDirectory();
+    }
+
+    /// <summary>
+    /// The user's home directory, whether or not it exists. Without DoNotVerify, Linux and macOS
+    /// return "" for a missing HOME, which put files such as the machine key under whatever
+    /// directory `o` was run from.
+    /// </summary>
+    internal static string GetHomeDirectory()
+    {
+        var home = Environment.GetFolderPath(
+            Environment.SpecialFolder.UserProfile,
+            Environment.SpecialFolderOption.DoNotVerify);
+        if (!Path.IsPathFullyQualified(home))
+        {
+            throw new InvalidOperationException(
+                "Cannot find your home directory. Set HOME to the full path of your home folder.");
+        }
+
+        return home;
     }
 
     /// <summary>
