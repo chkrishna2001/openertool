@@ -76,7 +76,7 @@ check it against `SHA256SUMS`, extract `o` and put it somewhere on your `PATH`.
 
 ```text
 $ o --version
-1.8.5+<commit>
+1.8.6+<commit>
 ```
 
 ## Update

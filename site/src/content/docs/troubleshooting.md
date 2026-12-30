@@ -23,7 +23,7 @@ description: Error messages and what to do about them.
 | `Not authenticated with Microsoft Graph.` | `o config auth-graph`. |
 | SMTP sending fails | Check server, port and `--ssl`; many providers need an app password. Port 465 is not supported. |
 | A meeting at the wrong time | See [start times](/openertool/key-types/calendar-event/#start-times). |
-| `Warning: Unable to initialize storage at ...` | The storage folder is missing or not writable. `o config set-location <path>`. |
+| `Error saving keys to ...` or `Unable to write storage file at ...` | The storage folder cannot be created or written to. `o config set-location <path>`. |
 
 Still stuck? Ask in [Discussions](https://github.com/chkrishna2001/openertool/discussions) with `o --version`,
 your system and the message, and **no secrets**.

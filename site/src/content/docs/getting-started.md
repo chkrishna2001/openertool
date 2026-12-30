@@ -13,7 +13,7 @@ $ o add jira "https://your-company.atlassian.net/browse/{0}" -t WebPath
 Key 'jira' added successfully!
 ```
 
-There is no setup step: the vault is created the first time you run `o`. `{0}` is a
+There is no setup step: the vault is created when you save your first key. `{0}` is a
 [placeholder](/openertool/guides/placeholders/) for the first argument. `-t` sets the
 [type](/openertool/key-types/); without it the type is `Data`.
 

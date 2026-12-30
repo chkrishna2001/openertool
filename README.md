@@ -131,7 +131,7 @@ Once installed, use the shorthand command `o` to access the tool.
 ### Basics
 
 ```bash
-# Add a key (Auto-initializes on first use)
+# Add a key (the vault is created when you first save to it)
 o add <key> <value> -t <type>
 
 # Execute/Use a key

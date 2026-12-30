@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.6] - 2026-12-30
+
 ### Fixed
 - Commands that only read, such as `o config show`, `o list` and `o sync status`, no longer create an empty vault or its folder when there is none. The vault is created by the first command that saves to it. This also means `o sync status` on a new machine reports "Pull needed" instead of a conflict with the empty vault.
 
