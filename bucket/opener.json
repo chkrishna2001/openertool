@@ -1,16 +1,16 @@
 {
-    "version": "1.8.5",
+    "version": "1.8.6",
     "description": "CLI key vault that opens, runs, copies or sends what it stores",
     "homepage": "https://github.com/chkrishna2001/openertool",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/chkrishna2001/openertool/releases/download/v1.8.5/opener-windows-x64.zip",
-            "hash": "269a4f4883b1dc3c3fdad10d2ae2a31ffb0863368613eadafaee09b22b933d64"
+            "url": "https://github.com/chkrishna2001/openertool/releases/download/v1.8.6/opener-windows-x64.zip",
+            "hash": "da3c89e56509f8905a01c35b3e4f5865f8455c8b406abd11d50db64a2232827d"
         },
         "arm64": {
-            "url": "https://github.com/chkrishna2001/openertool/releases/download/v1.8.5/opener-windows-arm64.zip",
-            "hash": "fc9f2ed912ec273e7e20bb236f831baca501a1b290fe09764e1e020c20d6bb20"
+            "url": "https://github.com/chkrishna2001/openertool/releases/download/v1.8.6/opener-windows-arm64.zip",
+            "hash": "cd892c2ce48617871cae9642a37cfc694f60d2eeffd88de328b2c1563626ba08"
         }
     },
     "bin": "o.exe",
