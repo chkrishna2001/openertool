@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: chkrishna2001.Opener
-PackageVersion: 1.8.6
+PackageVersion: 1.8.7
 PackageLocale: en-US
 Publisher: Krishna Chirravuri
 PackageName: Opener
