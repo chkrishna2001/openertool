@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "release 1.8.5 and macOS CI"
+Last updated 2026-12-30 by "no vault creation on read-only commands"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -13,6 +13,7 @@ Last updated 2026-12-30 by "release 1.8.5 and macOS CI"
 - Full docs site written and checked against 1.8.2 in a sandbox (live at https://chkrishna2001.github.io/openertool/). `publish.yml` ignores `site/**`.
 - `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
+- No command creates `opener.dat` or its folder until something is saved (unreleased; 1.8.5 and earlier create both on every run).
 - Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
@@ -42,6 +43,7 @@ Last updated 2026-12-30 by "release 1.8.5 and macOS CI"
 
 ## Last session
 
+- Read-only commands no longer create an empty vault (`StorageService.Initialize` and the folder creation in `GetDataFilePath` removed). Unreleased, not pushed. 217 unit tests per TFM and `tests/integration_test.ps1` pass on Windows; not run on Linux. Its `open a URL` step opens a real browser window.
 - Released 1.8.5 (tag `v1.8.5` = `6b379be`): the missing-`HOME` fix, and macOS CI moved to `macos-26-intel` (arm64 only on tags). Tag run 52683207533 all green, including macOS .NET 8 and 10 on Intel and arm64, Homebrew and Scoop installs; 208 unit tests per TFM passed on macOS. 8 GitHub release assets; NuGet push accepted (not yet listed 10 minutes later: check `dotnet tool search com.chirravuris.opener`); winget step skipped (PR 518553 still open).
 - Still open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
@@ -68,6 +70,7 @@ Last updated 2026-12-30 by "release 1.8.5 and macOS CI"
 - LocalPath: a value that exists on disk is one path; else the longest existing file prefix is the path; else only a bare command name is split from its args. Positional args fill placeholders only before the first `-` argument.
 - `OKeyType` values are persisted as numbers: only append new members, never renumber.
 - Warnings must go to stderr (`ActionService.WriteWarning`); stdout is the value for `-r` consumers (scripts, agents).
+- `GetDataFilePath()` must stay free of side effects; only `SaveKeys`, backup and sync pull create the vault folder. On Linux/macOS, local mode still creates `$HOME/.opener/.machine_key` on any command (`MachineLocalEncryptionService` constructor).
 - Video terminal footage is recorded through ConPTY by `docs/video/capture.py` on a sandbox vault; re-record after CLI output changes.
 - CLI smoke tests must set `OPENER_HOME` and `OPENER_DATA_DIR` to a sandbox, or they write to the real vault.
 - Releases up to 1.8.1 keep one keychain slot whatever `OPENER_HOME` says: never run `set-encryption` in a sandbox with an installed build that old.

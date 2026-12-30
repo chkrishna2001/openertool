@@ -106,6 +106,40 @@ public sealed class ExitCodeTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("config", "show")]
+    [InlineData("list")]
+    [InlineData("view", "nope")]
+    [InlineData("nope", "-r")]
+    [InlineData("export", "out.dat", "-p", "pw")]
+    [InlineData("backup")]
+    [InlineData("delete", "nope")]
+    [InlineData("sync", "status")]
+    [InlineData("--version")]
+    public void ReadingWithNoVault_CreatesNeitherFileNorFolder(params string[] args)
+    {
+        Run(args);
+
+        Assert.False(Directory.Exists(Path.Combine(_sandbox, "Opener")));
+    }
+
+    [Fact]
+    public void ConfigShow_ReportsACustomLocation_WithoutCreatingIt()
+    {
+        var folder = Path.Combine(_sandbox, "custom");
+        Assert.Equal(0, Run("config", "set-location", Path.Combine(folder, "opener.dat")).Code);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+
+        var (code, stdout, _) = Run("config", "show");
+
+        Assert.Equal(0, code);
+        Assert.Contains("custom", stdout.ReplaceLineEndings(""));
+        Assert.False(Directory.Exists(folder));
+
+        Assert.Equal(0, Run("add", "greeting", "hello").Code);
+        Assert.True(File.Exists(Path.Combine(folder, "opener.dat")));
+    }
+
     [Fact]
     public void SearchWithSeveralMatches_DoesNotPrintATableAsTheValue()
     {

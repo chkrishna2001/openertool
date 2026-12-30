@@ -48,25 +48,6 @@ public class StorageServiceTests
     }
 
     [Fact]
-    public void Initialize_DoesNotThrow_WhenStoragePathInaccessible()
-    {
-        // Arrange
-        var inaccessiblePath = Path.Combine(Path.GetTempPath(), "inaccessible_" + Guid.NewGuid(), "opener.dat");
-        _mockConfig.Setup(c => c.GetDataFilePath()).Returns(inaccessiblePath);
-        
-        _mockEncryptor.Setup(e => e.Encrypt(It.IsAny<string>())).Returns((string s) => s);
-        _mockEncryptor.Setup(e => e.Decrypt(It.IsAny<string>())).Returns((string s) => s);
-
-        var service = new StorageService(_mockConfig.Object, _mockEncryptor.Object);
-
-        // Act - Should not throw even though path is inaccessible
-        var exception = Record.Exception(() => service.Initialize());
-
-        // Assert - Initialize should log warning but not crash
-        Assert.Null(exception);
-    }
-
-    [Fact]
     public void SaveKeys_WithNormalPath_WorksCorrectly()
     {
         // Arrange

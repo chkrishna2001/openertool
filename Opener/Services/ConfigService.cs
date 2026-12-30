@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using System.Threading;
 using Opener.Models;
 
 namespace Opener.Services;
@@ -20,10 +19,6 @@ public class ConfigService : IConfigService
     private readonly string _configPath;
     private OpenerConfig? _cachedConfig;
     
-    // OneDrive retry configuration
-    private const int MaxRetries = 5;
-    private const int InitialRetryDelayMs = 200;
-
     public ConfigService()
     {
         var contextRoot = ExecutionContextHelper.GetExecutionContextPath();
@@ -66,71 +61,6 @@ public class ConfigService : IConfigService
         _cachedConfig = config;
     }
 
-    /// <summary>
-    /// Detects if a path is on OneDrive (particularly company OneDrive with Microsoft 365).
-    /// Company OneDrive paths typically contain "OneDrive" in the directory name.
-    /// </summary>
-    private static bool IsPathOneDrive(string path)
-    {
-        return path.IndexOf("OneDrive", StringComparison.OrdinalIgnoreCase) >= 0;
-    }
-
-    /// <summary>
-    /// Creates a directory with retry logic for OneDrive paths.
-    /// OneDrive's sync engine may need time to materialize directory structures.
-    /// </summary>
-    private static void CreateDirectoryWithRetry(string dirPath, bool isOneDrivePath = false)
-    {
-        if (Directory.Exists(dirPath))
-        {
-            return;
-        }
-
-        if (isOneDrivePath)
-        {
-            // OneDrive folders may be visible in Explorer but still reject CreateDirectory calls.
-            // Do not try to materialize them from .NET; use the existing folder as-is.
-            return;
-        }
-
-        if (!isOneDrivePath)
-        {
-            // Standard path - no retry needed
-            Directory.CreateDirectory(dirPath);
-            return;
-        }
-
-        // OneDrive path - use retry logic
-        int retries = 0;
-        int delayMs = InitialRetryDelayMs;
-
-        while (retries < MaxRetries)
-        {
-            try
-            {
-                Directory.CreateDirectory(dirPath);
-                return;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                retries++;
-                if (retries >= MaxRetries)
-                {
-                    throw new Exception(
-                        $"Unable to access OneDrive directory after {MaxRetries} attempts. " +
-                        $"Ensure the OneDrive path exists and sync is complete: {dirPath}");
-                }
-
-                Thread.Sleep(delayMs);
-                delayMs = Math.Min(delayMs + 300, 2000); // Exponential backoff, max 2 sec
-            }
-            catch (Exception)
-            {
-                throw;
-            }
-        }
-    }
-
     public string GetDataFilePath()
     {
         var config = GetConfig();
@@ -138,24 +68,6 @@ public class ConfigService : IConfigService
         if (!string.IsNullOrEmpty(config.StorageLocation))
         {
             // Custom storage location (e.g. OneDrive)
-            var dir = Path.GetDirectoryName(config.StorageLocation);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                bool isOneDrive = IsPathOneDrive(config.StorageLocation);
-                if (!isOneDrive)
-                {
-                    try
-                    {
-                        CreateDirectoryWithRetry(dir, isOneDrive);
-                    }
-                    catch (Exception ex)
-                    {
-                        // Log warning but don't crash - the caller (StorageService.SaveKeys) 
-                        // will handle the error when it actually tries to write
-                        Console.Error.WriteLine($"Warning: Could not ensure directory exists: {ex.Message}");
-                    }
-                }
-            }
             return config.StorageLocation;
         }
 
@@ -166,10 +78,6 @@ public class ConfigService : IConfigService
             : dataRoot;
 
         var folder = Path.Combine(appData, "Opener");
-        if (!Directory.Exists(folder))
-        {
-            Directory.CreateDirectory(folder);
-        }
         return Path.Combine(folder, "opener.dat");
     }
 

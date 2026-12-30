@@ -60,19 +60,6 @@ class Program
         var actionService = new ActionService(configService, storageService, emailService, calendarService, httpRequestSender);
         IGitSyncService gitSyncService = new GitSyncService(configService);
 
-        // 1.5 Auto-initialize storage
-        try 
-        {
-            storageService.Initialize();
-        }
-        catch (Exception ex)
-        {
-            // Log the initialization warning but don't crash
-            // This allows users to run 'config set-location' to fix a broken storage path
-            CliOutput.Warn(AnsiConsole.Console, $"[yellow]Warning:[/] Storage initialization failed: {Markup.Escape(ex.Message)}");
-            CliOutput.Warn(AnsiConsole.Console, "[yellow]Use 'opener config set-location <path>' to change storage location if needed.[/]");
-        }
-
         // 2. Build Root Command and Run
         var rootCommand = new OpenerRootCommand(
             configService,

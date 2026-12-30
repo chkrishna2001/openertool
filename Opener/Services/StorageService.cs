@@ -2,14 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using System.Threading;
 using Opener.Models;
 
 namespace Opener.Services;
 
 public interface IStorageService
 {
-    void Initialize();
     List<OKey> GetKeys();
     void SaveKeys(List<OKey> keys);
     string GetFilePath();
@@ -41,28 +39,6 @@ public class StorageService : IStorageService
         }
 
         Directory.CreateDirectory(dir);
-    }
-
-    public void Initialize()
-    {
-        var filePath = GetFilePath();
-
-        try
-        {
-            if (!File.Exists(filePath))
-            {
-                EnsureDirectoryExists(filePath);
-                SaveKeys(new List<OKey>());
-            }
-        }
-        catch (Exception ex)
-        {
-            // Log warning but allow program to continue
-            Console.Error.WriteLine(
-                $"Warning: Unable to initialize storage at {filePath}. " +
-                $"If using OneDrive, ensure the folder is fully synced and accessible. " +
-                $"Error: {ex.Message}");
-        }
     }
 
     public List<OKey> GetKeys()
