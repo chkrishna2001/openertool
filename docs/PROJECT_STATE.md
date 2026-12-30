@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "1.8.7 pushed, tag pending"
+Last updated 2026-12-30 by "released 1.8.7"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -18,7 +18,7 @@ Last updated 2026-12-30 by "1.8.7 pushed, tag pending"
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
-- A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (1.8.7, not tagged yet; issue #1).
+- A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (from 1.8.7; issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
@@ -44,9 +44,9 @@ Last updated 2026-12-30 by "1.8.7 pushed, tag pending"
 
 ## Last session
 
-- Pushed `7528b6a` (version 1.8.7: fix for issue #1). 228 unit tests per TFM pass on Windows. Main runs green: integration tests on Linux, Windows and macOS (Intel), .NET 8 and 10 (run 52721545376); AOT builds (run 52721545118).
-- 1.8.6 is the latest release (tag `v1.8.6` = `a8bc691`). AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
-- **1.8.7 is not released:** auto mode blocked the tag command; the user has to run `git tag v1.8.7 7528b6a` and `git push origin v1.8.7`. Issue #1 stays open and uncommented until the release is verified (the "Opener Issues" session does that).
+- Released 1.8.7 (tag `v1.8.7` = `7528b6a`), the fix for issue #1. Run 52724570678 green on attempt 2 (attempt 1: GitHub assigned no arm64 macOS runner to 3 jobs). Integration tests passed on Linux, Windows and macOS (Intel and arm64), .NET 8 and 10; 228 unit tests per TFM on Windows. 8 GitHub release assets, NuGet lists 1.8.7, Homebrew and Scoop updated and tested (`c508560`), docs site shows 1.8.7.
+- Issue #1 was still open at release check; the "Opener Issues" session replies to it.
+- AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
