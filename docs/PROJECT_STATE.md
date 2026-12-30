@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "missing HOME fix"
+Last updated 2026-12-30 by "release 1.8.5 and macOS CI"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -10,7 +10,7 @@ Last updated 2026-12-30 by "missing HOME fix"
 - Docs site: Astro Starlight in `site/` (`npm ci`, `npm run build`, `npm run preview`; base `/openertool/`). The build copies `scripts/install.*` and `llms.txt` into the site root and fails on a broken internal link.
 
 ## Done
-- Full docs site written and checked against 1.8.2 in a sandbox (merged; goes live with the next release). `publish.yml` ignores `site/**`.
+- Full docs site written and checked against 1.8.2 in a sandbox (live at https://chkrishna2001.github.io/openertool/). `publish.yml` ignores `site/**`.
 - `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
 - Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
@@ -42,7 +42,7 @@ Last updated 2026-12-30 by "missing HOME fix"
 
 ## Last session
 
-- Fixed the missing-`HOME` bug on Linux/macOS (startup crash; machine key created under the current directory). CHANGELOG `[Unreleased]`, not pushed or released. `dotnet test` on Windows: 208 passed on each TFM. On Linux (`wslc`, `sdk:10.0`, net10.0 only): 208 passed, the three new tests fail without the fix, and a vault written by the old build reads with the new one. Not run on macOS.
+- Released 1.8.5 (tag `v1.8.5` = `6b379be`): the missing-`HOME` fix, and macOS CI moved to `macos-26-intel` (arm64 only on tags). Tag run 52683207533 all green, including macOS .NET 8 and 10 on Intel and arm64, Homebrew and Scoop installs; 208 unit tests per TFM passed on macOS. 8 GitHub release assets; NuGet push accepted (not yet listed 10 minutes later: check `dotnet tool search com.chirravuris.opener`); winget step skipped (PR 518553 still open).
 - Still open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
@@ -55,7 +55,8 @@ Last updated 2026-12-30 by "missing HOME fix"
 - Release steps: bump `<Version>` in `Opener/Opener.csproj`, rename `[Unreleased]` to `## [x.y.z] - date` in CHANGELOG (publish.yml reads release notes from that heading), push main, then push tag `vx.y.z`.
 - publish.yml updates Homebrew and Scoop on main and tests them, and submits to winget once the package is in winget-pkgs; all need the `PACKAGES_TOKEN` secret (classic, `public_repo`). No manual `update-packages.sh` after a release.
 - Docs versions are per minor release: before the first docs change for a new minor, save the current docs (`site/README.md`, "Versions"). `starlight-versions` needs at least one saved version, so it stays off while `site/versions.mjs` is empty.
-- A GitHub run can fail with "job was not acquired by Runner" on macOS (queue capacity); `gh run rerun <id> --failed` cleared it twice on 2026-12-24.
+- GitHub arm64 macOS runners (`macos-latest`) are often not assigned within 15 minutes ("job was not acquired by Runner"), so main tests macOS on `macos-26-intel`; tags still use arm64 for tests and binaries: `gh run rerun <id> --failed`. Intel macOS ends with GitHub's x64 images (announced for 2027).
+- Do not `brew install llvm` on Intel macOS runners (no quick install; over 8 minutes and cancelled); Native AOT uses Xcode's clang. `publish.yml` still installs it on arm64.
 - `--url-aliases` / `--default-params` still accept inline JSON or a path (`ResolveJsonInput`); changing them was left out to keep the break small.
 - Typed Rest URL args are percent-encoded in path and query (not stored aliases or defaults; `= : , @` stay readable); host-part values reject `/ \ ? # @`. This is not a sandbox: the same account can still read or change the entry. Versions before 1.8.0 insert args as typed.
 - Data, JsonData and Totp are never templated: stored value comes back byte-for-byte (secrets can contain `{0}` / `<x>`; no escape syntax exists).
