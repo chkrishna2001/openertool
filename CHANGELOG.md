@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.7] - 2026-12-30
+
 ### Fixed
 - `Rest` keys no longer print secrets that are part of the URL. The printed line shows arguments filled in but `{{key:name}}` and `{{var}}` references as written, also with `-r`; the request is unchanged. This matters where the URL is the credential, such as Slack, Teams or Discord webhooks. **If you ran such a key with an earlier version**, the secret may be in terminal history, CI logs or agent transcripts; rotate it.
 - When such a request cannot be sent, the `Rest Error:` line gives the kind of failure without .NET's message, which can contain the host or other parts of the URL.

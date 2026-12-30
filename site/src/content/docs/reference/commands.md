@@ -1,6 +1,6 @@
 ---
 title: Commands and flags
-description: Every command and option in Opener 1.8.6.
+description: Every command and option in Opener 1.8.7.
 ---
 
 `o --help` and `o <command> --help` show the options of your installed version.
