@@ -39,7 +39,6 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y clang zlib1g-dev
 
-      run: brew install llvm
     - name: Build AOT for current platform
       run: |
         $rid = "${{ runner.os }}" -eq "Windows" ? "win-x64" : ("${{ runner.os }}" -eq "Linux" ? "linux-x64" : "osx-x64")
