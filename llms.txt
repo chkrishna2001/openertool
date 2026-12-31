@@ -81,6 +81,7 @@ What `-r` prints by type:
 | Type | `o <key> -r` | `o <key>` (no `-r`) |
 |---|---|---|
 | `Data` | stored value | copies to clipboard |
+| `Text` | stored value | copies to clipboard |
 | `JsonData` | stored JSON | copies to clipboard and prints it |
 | `Totp` | current 6-digit code | copies the code |
 | `Template` | filled text | copies the filled text |
@@ -99,13 +100,18 @@ print the secret. The response body is printed as the server sends it.
 Versions after 1.8.7 won't print a secret to your terminal by accident. When stdout is a
 terminal, these are refused (message on stderr, non-zero exit) unless you add `--force-print`:
 
-- `-r` on `Data` and `JsonData`, and on a `Template` that pulls in one of those (or a `Totp` or
-  `Rest` key) with `{{key:name}}`
-- `view` and `-v` on `Data`, `JsonData`, `Totp` and `Rest`
-- the response body of a `Rest` run; the request is still sent
+- `-r` on `Data` and `JsonData`, and on a `Template` that pulls in one of those (or a `Totp` key)
+  with `{{key:name}}`
+- `view` and `-v` on `Data`, `JsonData` and `Totp`
 
 `o <key>` on `JsonData` still copies, without showing the JSON. TOTP codes and other types print as
 before, including any secret written inline in them.
+
+`Rest` keys are not guarded. `{{key:name}}` is stored and shown as written, but a token typed
+literally into a `Rest` key is shown, and the response of a token or login request appears on screen.
+
+Use `Data` for secrets and `Text` for things to read: `Text` behaves like `Data` but is never
+guarded and is previewed by `o list`.
 
 This is not a security boundary: pipes, `tee`, redirects, `$(...)` and `--force-print` all give
 the value, so it does not protect against an agent or script that captures output.
@@ -139,8 +145,9 @@ o add <key> --from-clipboard
 `add` refuses a name that already exists; `update` replaces the whole value. A non-zero exit code means nothing
 was stored.
 
-Types: `WebPath`, `LocalPath`, `Data`, `JsonData`, `Rest`, `EmailTemplate`, `CalendarEvent`,
-`Totp`, `Template`.
+Types: `WebPath`, `LocalPath`, `Data`, `Text`, `JsonData`, `Rest`, `EmailTemplate`, `CalendarEvent`,
+`Totp`, `Template`. `Data` is for secrets; `Text` (after 1.8.7) is for plain text. Older versions
+list a `Text` key as type `10` and cannot run it.
 
 ## Rest keys
 

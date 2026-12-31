@@ -118,7 +118,8 @@ Once installed, use the shorthand command `o` to access the tool.
 - **Actionable Keys**: Not just storage — Opener acts on your data:
   - `WebPath`: Opens URLs in your default browser (supports dynamic placeholders).
   - `LocalPath`: Executes files, scripts, or opens folders.
-  - `Data`: Securely copies secrets/text to your clipboard.
+  - `Data`: Securely copies secrets to your clipboard.
+  - `Text`: Plain text you want to read, copied or printed like `Data` but never withheld from a terminal.
   - `JsonData`: Pretty-prints JSON and copies it to your clipboard.
   - `Rest`: Executes defined REST API calls directly from the terminal, including multi-step chains that pass a token from one call into the next.
   - `EmailTemplate`: Sends templated emails via your system mail client, SMTP, or Microsoft Graph.
@@ -217,7 +218,8 @@ The contents are copied into the vault once; editing the file later doesn't chan
 One trailing newline is removed. A value typed on the command line is always stored as typed.
 
 #### 2. Secrets & Clipboard (`Data`)
-Store API keys, connection strings, or passwords.
+Store API keys, connection strings, or passwords. For things you want to read, such as notes, use
+`-t Text`: it behaves the same, but `-r` and `view` print it in a terminal and `o list` previews it.
 
 ```bash
 o add db-prod "Server=prod;Database=mydb;User Id=admin;Password=secret;" -t Data
@@ -384,7 +386,7 @@ o greet ABC-1 Sam -r         # prints it instead
 Only an exact `{0}` is a placeholder. `{{0}}`, `{0:x}`, JSON braces and code braces stay
 exactly as written, so the value can hold JSON or code. An unresolved placeholder is left
 as-is with a warning on stderr, so `$(o greet ... -r)` captures only the text.
-`Data`, `JsonData` and `Totp` values are never templated; they always come back exactly as stored.
+`Data`, `Text`, `JsonData` and `Totp` values are never templated; they always come back exactly as stored.
 
 ## 🔄 Git-Based Vault Sync
 

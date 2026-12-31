@@ -26,11 +26,11 @@ public sealed class TerminalGuard
     public bool Blocks => !ForcePrint && _stdoutIsTerminal();
 
     /// <summary>
-    /// Types whose stored value is, or can carry, a credential. Rest is here because its
-    /// headers, body and URL often hold one inline.
+    /// Types whose stored value is a secret. Plain text belongs in Text. Rest is not here: a
+    /// {{key:name}} reference is stored and shown as written.
     /// </summary>
     public static bool IsSecret(OKeyType type)
-        => type is OKeyType.Data or OKeyType.JsonData or OKeyType.Totp or OKeyType.Rest;
+        => type is OKeyType.Data or OKeyType.JsonData or OKeyType.Totp;
 
     /// <summary>"o &lt;key&gt; -r" as it can be typed.</summary>
     public static string ReadCommand(string key)

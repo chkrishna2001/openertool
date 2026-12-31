@@ -26,6 +26,9 @@ public class TerminalGuardTests
     private static readonly List<OKey> Vault = new()
     {
         new() { Key = "token", KeyType = OKeyType.Data, Value = Secret },
+        new() { Key = "note", KeyType = OKeyType.Text, Value = "Daily at 10, room 4" },
+        new() { Key = "quote", KeyType = OKeyType.Template, Value = "> {{key:note}}" },
+        new() { Key = "call", KeyType = OKeyType.Template, Value = "{{key:api}}" },
         new() { Key = "settings", KeyType = OKeyType.JsonData, Value = """{"password":"SECRETVALUE"}""" },
         new() { Key = "otp", KeyType = OKeyType.Totp, Value = Seed },
         new() { Key = "site", KeyType = OKeyType.WebPath, Value = "https://example.com/{0}" },
@@ -127,6 +130,8 @@ public class TerminalGuardTests
     }
 
     [Theory]
+    [InlineData("note", "Daily at 10, room 4")]
+    [InlineData("quote", "> Daily at 10, room 4")]
     [InlineData("site", "https://example.com/")]
     [InlineData("tool", "mytool --flag")]
     [InlineData("greet", "Hello")]
@@ -171,34 +176,23 @@ public class TerminalGuardTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task RestResponse_IsNotPrintedInATerminal(bool returnValue)
-    {
-        var result = await Run("api", terminal: true, returnValue: returnValue);
-
-        Assert.DoesNotContain("SECRET", result.Output);
-        Assert.Contains("Status: 200", result.Output);
-        Assert.Contains("Not printed:", result.Output);
-        Assert.Contains("sends the request again", result.Output);
-    }
-
-    [Theory]
-    [InlineData(false, false)]
+    [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task RestResponse_PrintsWhenRedirectedOrForced(bool terminal, bool force)
+    [InlineData(false, false)]
+    public async Task RestResponse_IsPrintedEverywhere(bool terminal, bool returnValue)
     {
-        var result = await Run("api", terminal, force: force);
+        var result = await Run("api", terminal, returnValue: returnValue);
 
         Assert.Contains("SECRETRESPONSE", result.Output);
         Assert.DoesNotContain("Not printed", result.Output);
     }
 
     [Fact]
-    public async Task EmptyRestResponse_IsNotRefused()
+    public async Task ReferenceToARestKey_GivesItsDefinition_AndIsNotGuarded()
     {
-        var result = await Run("api", terminal: true, response: "");
+        var result = await Run("call", terminal: true);
 
+        Assert.Contains(Vault.Single(k => k.Key == "api").Value, result.Output);
         Assert.DoesNotContain("Not printed", result.Output);
     }
 
@@ -225,7 +219,6 @@ public class TerminalGuardTests
     [MemberData(nameof(ViewForms), "token")]
     [MemberData(nameof(ViewForms), "settings")]
     [MemberData(nameof(ViewForms), "otp")]
-    [MemberData(nameof(ViewForms), "api")]
     public async Task View_OfASecret_IsRefusedInATerminal(string[] args)
     {
         var output = await Command(terminal: true, args);
@@ -255,6 +248,26 @@ public class TerminalGuardTests
     }
 
     [Theory]
+    [MemberData(nameof(ViewForms), "note")]
+    [MemberData(nameof(ViewForms), "api")]
+    public async Task View_OfTextAndRest_ShowsTheValueInATerminal(string[] args)
+    {
+        var output = await Command(terminal: true, args);
+
+        Assert.DoesNotContain("Not printed", output);
+        Assert.Contains(args.Contains("api") ? Secret : "Daily at 10", output);
+    }
+
+    [Fact]
+    public async Task List_PreviewsText_AndMasksData()
+    {
+        var output = await Command(terminal: true, "list");
+
+        Assert.Contains("Daily at 10, room 4", output);
+        Assert.Contains("********", output);
+    }
+
+    [Theory]
     [MemberData(nameof(ViewForms), "site")]
     [MemberData(nameof(ViewForms), "header")]
     public async Task View_OfANonSecret_PrintsInATerminal(string[] args)
@@ -267,9 +280,8 @@ public class TerminalGuardTests
     }
 
     [Fact]
-    public async Task ViewOfRestAndTotp_DoesNotSuggestReadingTheValueWithReturn()
+    public async Task ViewOfTotp_SuggestsTheCode_NotTheSeed()
     {
-        Assert.DoesNotContain("o api -r", await Command(terminal: true, "view", "api"));
         Assert.Contains("current code, run: o otp -r", await Command(terminal: true, "view", "otp"));
     }
 }

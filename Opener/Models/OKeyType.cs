@@ -10,5 +10,6 @@ public enum OKeyType
     EmailTemplate = 6,
     CalendarEvent = 7,
     Totp = 8,
-    Template = 9
+    Template = 9,
+    Text = 10
 }

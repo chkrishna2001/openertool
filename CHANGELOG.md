@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `Text` key type for plain text you want to read: like `Data`, but it prints in a terminal and `o list` shows its preview. Use `Data` for secrets and `Text` for everything else; existing keys stay `Data`. **Older versions of `o`** keep a `Text` key in the vault but list it as type `10` and cannot run it, so update every machine that shares the vault.
+
 ### Changed
-- **Breaking:** `o` won't print a secret to your terminal by accident. When stdout is a terminal, it now refuses (message on stderr, non-zero exit) to print: `o <key> -r` for `Data` and `JsonData` keys, and for `Template` keys that pull in a secret with `{{key:name}}`; `o view` and `o <key> -v` for `Data`, `JsonData`, `Totp` and `Rest` keys; and the response body of a `Rest` run (the request is still sent). `o <key>` on a `JsonData` key still copies but no longer shows the JSON. Add `--force-print` to print anyway. Piped, redirected and `$(...)` output is unchanged, and so are TOTP codes. This is not a security boundary: pipes, `tee`, redirects and `--force-print` still expose the value, and it does not protect against agents or scripts that capture output.
+- **Breaking:** `o` won't print a secret to your terminal by accident. When stdout is a terminal, it now refuses (message on stderr, non-zero exit) to print: `o <key> -r` for `Data` and `JsonData` keys, and for `Template` keys that pull in a secret with `{{key:name}}`; and `o view` and `o <key> -v` for `Data`, `JsonData` and `Totp` keys. `o <key>` on a `JsonData` key still copies but no longer shows the JSON. Add `--force-print` to print anyway. Piped, redirected and `$(...)` output is unchanged, and so are TOTP codes and `Rest` keys (a token typed literally into a `Rest` key, or returned by a login request, is shown). This is not a security boundary: pipes, `tee`, redirects and `--force-print` still expose the value, and it does not protect against agents or scripts that capture output.
 
 ## [1.8.7] - 2026-12-30
 

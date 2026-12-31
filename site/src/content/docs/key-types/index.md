@@ -1,6 +1,6 @@
 ---
 title: Key types
-description: The nine key types and what happens when you run each.
+description: The ten key types and what happens when you run each.
 ---
 
 Set the type with `-t` when you add a key. The default is `Data`. `update` changes the value, not the type:
@@ -10,7 +10,8 @@ to change a type, delete the key and add it again.
 |---|---|---|---|
 | [`WebPath`](/openertool/key-types/web-path/) | URL | opens the browser | prints the URL |
 | [`LocalPath`](/openertool/key-types/local-path/) | path plus arguments | runs or opens it | prints the command text |
-| [`Data`](/openertool/key-types/data/) | any text | copies it | prints it |
+| [`Data`](/openertool/key-types/data/) | a secret | copies it | prints it |
+| [`Text`](/openertool/key-types/text/) | plain text to read | copies it | prints it |
 | [`JsonData`](/openertool/key-types/json-data/) | JSON | copies and pretty-prints it | prints it |
 | [`Rest`](/openertool/key-types/rest/) | request JSON | sends the request | **still sends the request** |
 | [`EmailTemplate`](/openertool/key-types/email-template/) | email JSON | drafts or sends an email | prints the body |

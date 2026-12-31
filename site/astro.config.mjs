@@ -30,6 +30,7 @@ export default defineConfig({
             'key-types/web-path',
             'key-types/local-path',
             'key-types/data',
+            'key-types/text',
             'key-types/json-data',
             'key-types/rest',
             'key-types/email-template',

@@ -8,8 +8,15 @@ description: Stored HTTP requests, including login-then-call chains.
 Sends the stored HTTP request, or a chain of requests, then prints each step's method, URL and status
 followed by the last response body.
 
-After 1.8.7, the response body is [not printed into a terminal](/openertool/vault/security/#printing-in-a-terminal),
-since it can hold tokens. The request is still sent, and `o` exits non-zero. Add `--force-print` to see it.
+## What shows on screen
+
+`Rest` keys are not covered by the [terminal guard](/openertool/vault/security/#printing-in-a-terminal):
+
+- `{{key:name}}` is stored, viewed and printed as written, so it exposes nothing. Keep tokens in a
+  `Data` key and refer to them.
+- A token typed literally into a `Rest` key is shown by `view`, `o list` and, in a URL, every run.
+- The response is printed, so a token or login request puts the token on screen. Capture or redirect
+  the output if that matters.
 
 ## What it does not do
 

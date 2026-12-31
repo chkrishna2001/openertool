@@ -1,11 +1,12 @@
 ---
 title: Data
-description: Secrets and any other text, copied or printed by name.
+description: Secrets, copied or printed by name.
 ---
 
 ## What it does
 
-Stores text exactly as given: API keys, passwords, connection strings, notes. `o <key>` copies it to the
+Stores a secret exactly as given: API keys, passwords, connection strings. For notes and other things you
+want to read, use [`Text`](/openertool/key-types/text/). `o <key>` copies it to the
 clipboard; `-r` prints it. It is the default type.
 
 After 1.8.7, `-r` and `view` [refuse to print into a terminal](/openertool/vault/security/#printing-in-a-terminal)

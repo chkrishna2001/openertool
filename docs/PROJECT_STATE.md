@@ -14,7 +14,7 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 - `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
 - No command creates `opener.dat` or its folder until something is saved (from 1.8.6; earlier versions create both on every run).
-- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
+- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, Text (plain text, on main only), JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
@@ -45,7 +45,7 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 
 ## Last session
 
-- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 279 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
+- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 285 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
 - Waiting on the user: push and release (behaviour change, so likely 1.9.0; docs then need a saved 1.8 version, see "Docs versions" below, and "after 1.8.7" wording can become the real number).
 
 ## Next task
@@ -53,7 +53,7 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 
 ## Decisions & gotchas
 - The terminal guard is for accidents, never a security boundary: say "won't print a secret to your terminal by accident" and that pipes, `tee`, redirects, `--force-print` and capturing agents still get the value. No environment override or short alias (user decision).
-- Guarded as secret: `Data`, `JsonData`, `Totp` seed, `Rest` definition and response. Still printed in a terminal: inline secrets in other types, `o list` previews, resolved values in email/calendar run messages and launch errors.
+- Guarded as secret: `Data`, `JsonData`, `Totp` seed. `Text` is the unguarded twin of `Data`. `Rest` is not guarded at all (user decision: a literal token in it is the user's mistake). Still printed in a terminal: inline secrets in other types, `o list` previews, resolved values in email/calendar run messages and launch errors.
 - Never print a resolved Rest URL or, for a request holding stored values, an exception's text: build display text from the template, not by searching the result for secrets. Response bodies and stored URL aliases/defaults are printed as they are.
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
 - Get the home directory only through `ExecutionContextHelper.GetHomeDirectory()`: plain `GetFolderPath` returns "" on Linux/macOS for a missing `HOME`. The local-mode machine key is always `$HOME/.opener/.machine_key`, whatever `OPENER_HOME` says.

@@ -142,13 +142,10 @@ public static class CommandHelpers
     {
         if (TerminalGuard.IsSecret(key.KeyType) && guard.Blocks)
         {
-            var hints = key.KeyType switch
-            {
-                // -r runs a Rest or Totp key instead of showing what is stored.
-                OKeyType.Rest => Array.Empty<string>(),
-                OKeyType.Totp => new[] { $"For the current code, run: {TerminalGuard.ReadCommand(key.Key)}" },
-                _ => TerminalGuard.ValueHints(key.Key)
-            };
+            // -r gives a Totp key's code, not the stored seed.
+            var hints = key.KeyType == OKeyType.Totp
+                ? new[] { $"For the current code, run: {TerminalGuard.ReadCommand(key.Key)}" }
+                : TerminalGuard.ValueHints(key.Key);
             TerminalGuard.Refuse(console, $"the stored {(key.KeyType == OKeyType.Totp ? "seed" : "value")} of '{key.Key}'", hints);
             return;
         }

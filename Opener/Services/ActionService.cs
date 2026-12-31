@@ -140,6 +140,7 @@ public class ActionService : IActionService
                 HandleJsonData(key, returnValue, forceCopy);
                 break;
             case OKeyType.Data:
+            case OKeyType.Text:
                 HandleData(key, returnValue, forceCopy);
                 break;
             case OKeyType.Rest:
@@ -459,12 +460,12 @@ public class ActionService : IActionService
             return;
         }
 
-        TryCopyToClipboard(key.Value, "Data");
+        TryCopyToClipboard(key.Value, key.KeyType.ToString());
     }
 
     private void PrintStoredValue(OKey key)
     {
-        if (_guard.Blocks)
+        if (TerminalGuard.IsSecret(key.KeyType) && _guard.Blocks)
         {
             TerminalGuard.Refuse(AnsiConsole.Console, $"the value of '{key.Key}'", TerminalGuard.ValueHints(key.Key));
             return;
@@ -636,13 +637,6 @@ public class ActionService : IActionService
                         }
                     }
                 }
-            }
-
-            if (lastContent.Length > 0 && _guard.Blocks)
-            {
-                TerminalGuard.Refuse(AnsiConsole.Console, $"the response from '{key.Key}' (the request was sent)",
-                    $"Capture or redirect it instead, for example: $({TerminalGuard.ReadCommand(key.Key)}) - this sends the request again.");
-                return;
             }
 
             try { AnsiConsole.Write(new JsonText(lastContent)); }

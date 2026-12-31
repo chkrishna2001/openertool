@@ -4,7 +4,7 @@ description: Fill stored values from command-line arguments.
 ---
 
 `WebPath`, `LocalPath`, `Rest`, `EmailTemplate`, `CalendarEvent` and `Template` keys can take arguments.
-`Data`, `JsonData` and `Totp` never do.
+`Data`, `Text`, `JsonData` and `Totp` never do.
 
 ## Two kinds
 

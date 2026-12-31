@@ -33,7 +33,7 @@ The whole vault is one encrypted blob, including key names and provider credenti
 - **A weak password** on a synced or exported file. The file can be guessed against offline.
 - **The clipboard**: it is not cleared, and clipboard history or sync tools keep copies.
 - **The screen and scrollback**, beyond the [accidents below](#printing-in-a-terminal): `--force-print`,
-  and secrets written inline in other key types, put values on screen.
+  secrets written inline in other key types, and responses from `Rest` keys put values on screen.
 - **Previews**: `o list` shows the start of `WebPath`, `LocalPath`, `Rest`, `Template`, email and calendar
   values unmasked, including any secret written inline.
 - **Shell history and process lists** for values typed on the command line: `add`, `update`, `--password`,
@@ -48,11 +48,14 @@ After 1.8.7, `o` won't print a secret to your terminal by accident. When its out
 refuses with a message and a non-zero exit code:
 
 - `-r` on `Data` and `JsonData` keys, and on `Template` keys that pull in a secret with `{{key:name}}`
-- `view` and `-v` on `Data`, `JsonData`, `Totp` and `Rest` keys
-- the response body of a `Rest` run (the request is still sent)
+- `view` and `-v` on `Data`, `JsonData` and `Totp` keys
 
 Running a `JsonData` key copies it without showing it. TOTP codes print as usual. `--force-print`
 overrides.
+
+Keep secrets in `Data` and things you want to read in [`Text`](/openertool/key-types/text/), which is
+never withheld. [`Rest` keys](/openertool/key-types/rest/#what-shows-on-screen) are not guarded: a token
+typed literally into one is shown, and so is the response of a token or login request.
 
 This is **not a security boundary**. Pipes, `tee`, redirects, `$(...)` and `--force-print` still expose
 the value, and it does not protect against agents or scripts that capture output. A terminal that hands

@@ -154,6 +154,23 @@ public sealed class ExitCodeTests : IDisposable
     }
 
     [Fact]
+    public void TextKey_IsStored_Listed_AndSurvivesExportAndImport()
+    {
+        Assert.Equal(0, Run("add", "note", "room-4", "-t", "Text").Code);
+        var export = Path.Combine(_sandbox, "out.dat");
+        Assert.Equal(0, Run("export", export, "-p", "pw").Code);
+        Assert.Equal(0, Run("delete", "note", "-y").Code);
+        Assert.Equal(0, Run("import", export, "-p", "pw").Code);
+
+        var (code, stdout, _) = Run("list");
+
+        Assert.Equal(0, code);
+        Assert.Contains("Text", stdout);
+        Assert.Contains("room-4", stdout);
+        Assert.Equal("room-4", Run("note", "-r").Out.Trim());
+    }
+
+    [Fact]
     public void FailedRun_NamesTheKeysUsed_ButNotTheirValues()
     {
         Run("add", "api-token", "s3cr3t-value");
