@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Opener.Tests;
 
+[Collection("ConsoleTests")]
 public class RestParamsTests
 {
     private sealed record Sent(string Url, string? Header, string Body);

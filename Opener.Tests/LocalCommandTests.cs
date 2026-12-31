@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Opener.Tests;
 
+[Collection("ConsoleTests")]
 public sealed class LocalCommandTests : IDisposable
 {
     private readonly string _dir;
