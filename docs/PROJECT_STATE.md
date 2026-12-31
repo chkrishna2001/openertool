@@ -20,7 +20,7 @@ Last updated 2026-12-31 by "released 1.9.0"
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
 - A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (from 1.8.7; issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
-- Terminal guard (on main, not released): when stdout is a terminal, secrets are not printed without `--force-print` (`Services/TerminalGuard.cs`; CHANGELOG [Unreleased] has the exact list).
+- Terminal guard (from 1.9.0): when stdout is a terminal, secrets are not printed without `--force-print` (`Services/TerminalGuard.cs`; CHANGELOG 1.9.0 has the exact list).
 - `o change-type <key> <type>` (on main only) converts in place; validates Totp, JsonData and Rest.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
