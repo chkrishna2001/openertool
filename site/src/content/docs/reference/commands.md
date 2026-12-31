@@ -18,6 +18,7 @@ o [<key> [args...]] [options]
 | `-s`, `--search` | treat `<key>` as part of a name or description |
 | `-e`, `--elevated` | run a `LocalPath` as administrator or with `sudo` |
 | `-v`, `--view` | show the stored details, including the value |
+| `--force-print` | [print a secret into a terminal](/openertool/vault/security/#printing-in-a-terminal) (after 1.8.7) |
 | `--` | pass what follows to the key |
 | `--version`, `-h` | version, help |
 
@@ -31,7 +32,7 @@ With no key, `o` opens the [picker](/openertool/guides/picker/).
 | `o update <key> [value]` | `--from-file`, `--from-clipboard`, `--url-aliases`, `--default-params`, `-e true\|false` |
 | `o delete <key>` | `-y` |
 | `o list` | `-s <term>` |
-| `o view <key>` | |
+| `o view <key>` | `--force-print` |
 
 `add` refuses an existing name. `update` replaces the whole value and keeps the type.
 

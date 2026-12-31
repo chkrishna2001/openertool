@@ -5,8 +5,11 @@ description: Like Data, with a pretty-printed view of JSON.
 
 ## What it does
 
-Like [`Data`](/openertool/key-types/data/), but running the key also pretty-prints the JSON in the terminal.
-The clipboard gets the stored text unchanged. It is masked in `o list`.
+Like [`Data`](/openertool/key-types/data/), but running the key also pretty-prints the JSON when output is
+redirected. The clipboard gets the stored text unchanged. It is masked in `o list`.
+
+After 1.8.7, `o` won't [print it to your terminal](/openertool/vault/security/#printing-in-a-terminal)
+unless you add `--force-print`: running the key only copies, and `-r` and `view` are refused.
 
 ## What it does not do
 
@@ -38,4 +41,4 @@ you are told so.
   That looks like a file path or '-'. Use --from-file "settings.json" to load the contents.
   ```
 
-- **Printing a secret.** Running the key shows the whole document on screen.
+- **Printing a secret.** `--force-print` shows the whole document on screen.

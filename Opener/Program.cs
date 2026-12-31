@@ -57,7 +57,8 @@ class Program
         var emailService = new EmailService(storageService, graphAuthService);
         var calendarService = new CalendarService(storageService, graphAuthService);
         IHttpRequestSender httpRequestSender = new SystemHttpRequestSender();
-        var actionService = new ActionService(configService, storageService, emailService, calendarService, httpRequestSender);
+        var terminalGuard = new TerminalGuard();
+        var actionService = new ActionService(configService, storageService, emailService, calendarService, httpRequestSender, terminalGuard);
         IGitSyncService gitSyncService = new GitSyncService(configService);
 
         // 2. Build Root Command and Run
@@ -67,7 +68,8 @@ class Program
             actionService,
             credentialService,
             graphAuthService,
-            gitSyncService
+            gitSyncService,
+            guard: terminalGuard
         );
 
         var exitCode = await new CommandLineBuilder(rootCommand)

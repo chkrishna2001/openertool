@@ -41,6 +41,16 @@ public static class CliOutput
         (_stdErr ?? console).MarkupLine(markup);
     }
 
+    /// <summary>
+    /// Like <see cref="Fail"/> for output that was withheld: the exit code is non-zero, but the
+    /// run itself did not fail, so no list of the keys used follows.
+    /// </summary>
+    public static void Refuse(IAnsiConsole console, string markup)
+    {
+        _failed = true;
+        (_stdErr ?? console).MarkupLine(markup);
+    }
+
     /// <summary>Reports a problem that does not fail the command.</summary>
     public static void Warn(IAnsiConsole console, string markup) => (_stdErr ?? console).MarkupLine(markup);
 }

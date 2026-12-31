@@ -42,4 +42,5 @@ Invalid TOTP secret: '!' is not a valid base32 character in the TOTP secret.
   for lower-stakes accounts, never for the email or git account that protects the vault itself.
 - **Removing your authenticator app** before checking the codes work, or without saving recovery codes.
 - **A wrong system clock** gives wrong codes.
-- `o view` and `o gh-totp -v` print the seed itself.
+- `o view` and `o gh-totp -v` show the seed itself. In a terminal they need `--force-print` (after 1.8.7);
+  the code from `-r` always prints.

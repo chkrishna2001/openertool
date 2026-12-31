@@ -8,6 +8,9 @@ description: Stored HTTP requests, including login-then-call chains.
 Sends the stored HTTP request, or a chain of requests, then prints each step's method, URL and status
 followed by the last response body.
 
+After 1.8.7, the response body is [not printed into a terminal](/openertool/vault/security/#printing-in-a-terminal),
+since it can hold tokens. The request is still sent, and `o` exits non-zero. Add `--force-print` to see it.
+
 ## What it does not do
 
 - `-r` and `-c` do not stop it: **a `Rest` key always sends**.

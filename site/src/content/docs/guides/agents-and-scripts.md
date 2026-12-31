@@ -16,6 +16,12 @@ GH_TOKEN="$(o gh-token -r)" gh repo list
 $env:GH_TOKEN = o gh-token -r; gh repo list
 ```
 
+## The terminal guard does not cover agents
+
+After 1.8.7, `o` won't [print a secret to your terminal](/openertool/vault/security/#printing-in-a-terminal)
+by accident. It only checks whether output goes to a terminal, so an agent or script that captures output
+gets the value as before.
+
 ## What to rely on
 
 - A failure exits non-zero and writes the message to **stderr**, so `$(o nope -r)` is empty (from 1.7.0).
@@ -33,6 +39,7 @@ $env:GH_TOKEN = o gh-token -r; gh repo list
   overwrite your clipboard. Check the type first.
 - `-r` is not read-only for `Rest`.
 - `o view`, `o <key> -v` and `o export` expose secrets.
+- Never add `--force-print` unless you were asked to show the value.
 - Change the vault only when you were asked to. With auto-sync on, changes are pushed.
 
 These are instructions, not a barrier. Anything running as your user can read the whole vault; see

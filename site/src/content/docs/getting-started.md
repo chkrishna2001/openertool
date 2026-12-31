@@ -47,7 +47,7 @@ o add gh-token --from-clipboard
 o list                 # all keys; secrets are masked
 o list -s jira         # filter by name
 o                      # searchable picker
-o view jira            # full stored value, including secrets
+o view jira            # full stored value
 o update jira "https://new.atlassian.net/browse/{0}"
 o delete jira          # asks first; -y skips the question
 ```

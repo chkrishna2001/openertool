@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-30 by "released 1.8.7"
+Last updated 2026-12-31 by "terminal guard for secrets"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -20,6 +20,7 @@ Last updated 2026-12-30 by "released 1.8.7"
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
 - A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (from 1.8.7; issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
+- Terminal guard (on main, not released): when stdout is a terminal, secrets are not printed without `--force-print` (`Services/TerminalGuard.cs`; CHANGELOG [Unreleased] has the exact list).
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
@@ -44,14 +45,15 @@ Last updated 2026-12-30 by "released 1.8.7"
 
 ## Last session
 
-- Released 1.8.7 (tag `v1.8.7` = `7528b6a`), the fix for issue #1. Run 52724570678 green on attempt 2 (attempt 1: GitHub assigned no arm64 macOS runner to 3 jobs). Integration tests passed on Linux, Windows and macOS (Intel and arm64), .NET 8 and 10; 228 unit tests per TFM on Windows. 8 GitHub release assets, NuGet lists 1.8.7, Homebrew and Scoop updated and tested (`c508560`), docs site shows 1.8.7.
-- Issue #1 was still open at release check; the "Opener Issues" session replies to it.
-- AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
+- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 279 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
+- Waiting on the user: push and release (behaviour change, so likely 1.9.0; docs then need a saved 1.8 version, see "Docs versions" below, and "after 1.8.7" wording can become the real number).
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- The terminal guard is for accidents, never a security boundary: say "won't print a secret to your terminal by accident" and that pipes, `tee`, redirects, `--force-print` and capturing agents still get the value. No environment override or short alias (user decision).
+- Guarded as secret: `Data`, `JsonData`, `Totp` seed, `Rest` definition and response. Still printed in a terminal: inline secrets in other types, `o list` previews, resolved values in email/calendar run messages and launch errors.
 - Never print a resolved Rest URL or, for a request holding stored values, an exception's text: build display text from the template, not by searching the result for secrets. Response bodies and stored URL aliases/defaults are printed as they are.
 - Report errors with `CliOutput.Fail` (stderr, sets the exit code), warnings with `CliOutput.Warn`; never `MarkupLine` an error.
 - Get the home directory only through `ExecutionContextHelper.GetHomeDirectory()`: plain `GetFolderPath` returns "" on Linux/macOS for a missing `HOME`. The local-mode machine key is always `$HOME/.opener/.machine_key`, whatever `OPENER_HOME` says.

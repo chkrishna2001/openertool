@@ -19,7 +19,8 @@ public class OpenerRootCommand : RootCommand
         IGraphAuthService graphAuthService,
         IGitSyncService gitSyncService,
         IAnsiConsole? console = null,
-        Func<string?>? readClipboard = null)
+        Func<string?>? readClipboard = null,
+        TerminalGuard? guard = null)
         : base("Opener Tool - quickly open links, paths, stored data, and REST shortcuts.\n\n" +
                "AI agents and scripts: run 'o llms' first. It is the deep reference (safe use, traps,\n" +
                "what each key type does when run).\n\n" +
@@ -29,12 +30,13 @@ public class OpenerRootCommand : RootCommand
                "  o add jira \"https://jira.company.com/browse/{0}\" -t WebPath\n" +
                "  o jira PROJ-123\n" +
                "  o jira -s    # search for keys containing 'jira' and execute if single match\n" +
-               "  o githubtoken -r  # print token to stdout instead of copying\n" +
+               "  o githubtoken -r  # print token to stdout for $(...); refused in a terminal\n" +
                "  o githubtoken -c  # force copy token to clipboard instead of opening\n" +
                "  o add api \"https://nvidia<env>.domain.com/<region>/<user>\" -t WebPath --url-aliases '{ \"env\": { \"d\": \"-dev\", \"p\": \"\" } }' --default-params '{ \"user\": \"kchirravuri\" }'\n" +
                "  o api env=d region=us")
     {
         var _console = console ?? AnsiConsole.Console;
+        var _guard = guard ?? new TerminalGuard();
 
         // --- Arguments for Implicit Key ---
         var keyArgument = new Argument<string>("key", "Stored key to execute. Use 'o list' to see available keys.") { Arity = ArgumentArity.ZeroOrOne, IsHidden = true };
@@ -53,13 +55,15 @@ public class OpenerRootCommand : RootCommand
         AddOption(searchFlagOpt);
         AddOption(elevatedOpt);
         AddOption(viewOpt);
+        var forcePrintOpt = ForcePrintOption.Create();
+        AddOption(forcePrintOpt);
 
         // --- Register Subcommands ---
         AddCommand(new AddCommand(storageService, console, configService, gitSyncService, readClipboard));
         AddCommand(new UpdateCommand(storageService, console, configService, gitSyncService, readClipboard));
         AddCommand(new DeleteCommand(storageService, console, configService, gitSyncService));
         AddCommand(new ListCommand(storageService, console));
-        AddCommand(new ViewCommand(storageService, console));
+        AddCommand(new ViewCommand(storageService, console, _guard, forcePrintOpt));
         AddCommand(new DocsCommand(console));
         AddCommand(new LlmsCommand(console));
         AddCommand(new BackupCommand(configService, storageService, console));
@@ -94,8 +98,9 @@ public class OpenerRootCommand : RootCommand
         AddCommand(configCommand);
 
         // Implicit handler
-        this.SetHandler(async (string keyResult, string[] actArgs, bool returnValue, bool forceCopy, bool searchFlag, bool elevated, bool viewFlag) =>
+        this.SetHandler(async (string keyResult, string[] actArgs, bool returnValue, bool forceCopy, bool searchFlag, bool elevated, bool viewFlag, bool forcePrint) =>
         {
+            _guard.ForcePrint = forcePrint;
             try
             {
                 var keys = storageService.GetKeys().Where(x => x != null && !x.Key.StartsWith("__")).ToList();
@@ -154,7 +159,7 @@ public class OpenerRootCommand : RootCommand
 
                 if (viewFlag)
                 {
-                    CommandHelpers.DisplayKey(foundKey, _console);
+                    CommandHelpers.DisplayKey(foundKey, _console, _guard);
                     return;
                 }
 
@@ -172,6 +177,6 @@ public class OpenerRootCommand : RootCommand
                     }
                 }
             }
-        }, keyArgument, actArgsArgument, returnOpt, copyOpt, searchFlagOpt, elevatedOpt, viewOpt);
+        }, keyArgument, actArgsArgument, returnOpt, copyOpt, searchFlagOpt, elevatedOpt, viewOpt, forcePrintOpt);
     }
 }

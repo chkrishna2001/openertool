@@ -51,7 +51,7 @@ Full documentation: **[chkrishna2001.github.io/openertool](https://chkrishna2001
 
 I have been using this tool, in one form or another, for 14 years, and finally decided to open source it. It gives me one short name for every link, script, snippet, secret and API call I use in a day.
 
-Scripts and AI agents can use a key by name: `$(o openai-key -r)` passes it straight into the command that needs it without printing it. `o openai-key -r` on its own does print the value.
+Scripts and AI agents can use a key by name: `$(o openai-key -r)` passes it straight into the command that needs it without printing it. Typed on its own in a terminal, `o openai-key -r` refuses: `o` won't print a secret to your terminal by accident (`--force-print` overrides). That is not a security boundary: pipes, `tee`, redirects and `--force-print` still expose the value, and it does not protect against agents that capture output.
 
 ## 🌍 Cross-Platform Support
 
@@ -149,9 +149,10 @@ o
 # `-s/--search`: treat the key as a search term and look up by substring (case-insensitive)
 # `-v/--view`: view the raw details and stored value of the key instead of executing it
 # `-e/--elevated`: run a LocalPath key elevated (admin/sudo) even if it wasn't stored that way
+# `--force-print`: print a secret even though the output is a terminal
 
 # Examples:
-o githubtoken -r    # print token to stdout
+o githubtoken -r    # print token to stdout (refused in a terminal; capture it with $(...))
 o githubtoken -c    # force copy token to clipboard
 o token -s          # search keys containing "token"; show matches or execute if single
 o myemail -v        # view raw email template JSON details
@@ -230,7 +231,8 @@ Like `Data`, but for JSON — pretty-prints it in the terminal in addition to co
 ```bash
 o add api-response "{\"id\":1,\"name\":\"test\"}" -t JsonData
 o api-response
-# Pretty-prints the JSON and copies the raw string to your clipboard.
+# Copies the raw string to your clipboard. Pretty-prints the JSON too, except in a
+# terminal, where you need --force-print to see it.
 ```
 
 #### 4. Local Scripts & Folders (`LocalPath`)

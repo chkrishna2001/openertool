@@ -8,6 +8,9 @@ description: Secrets and any other text, copied or printed by name.
 Stores text exactly as given: API keys, passwords, connection strings, notes. `o <key>` copies it to the
 clipboard; `-r` prints it. It is the default type.
 
+After 1.8.7, `-r` and `view` [refuse to print into a terminal](/openertool/vault/security/#printing-in-a-terminal)
+unless you add `--force-print`.
+
 ## What it does not do
 
 - It never fills placeholders. `{0}` and `<x>` inside a secret stay as they are.
@@ -41,6 +44,6 @@ Multi-line values come from a file, a pipe or the clipboard, see
 - **Typing the secret on the command line.** It can stay in shell history. Use `--from-clipboard` or
   `--from-file -`.
 - **Shell expansion.** In bash, `"pa$$word"` is not what you typed. Use single quotes.
-- **Printing it.** `o key -r` on its own shows the secret on screen. Use it inline:
+- **Printing it.** `o key -r` on its own is refused in a terminal. Use it inline:
   `TOKEN="$(o gh-token -r)" some-command`.
 - **Multi-line values in PowerShell** arrive as an array of lines: `(o cert -r) -join "`n"`.

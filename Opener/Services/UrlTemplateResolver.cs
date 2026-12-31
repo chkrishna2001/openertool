@@ -9,6 +9,9 @@ public class UrlTemplateResolutionResult
 {
     public string Value { get; set; } = string.Empty;
     public List<string> Warnings { get; set; } = new();
+
+    /// <summary>A {{key:name}} reference put the value of a secret key into <see cref="Value"/>.</summary>
+    public bool HoldsSecret { get; set; }
 }
 
 public static class UrlTemplateResolver

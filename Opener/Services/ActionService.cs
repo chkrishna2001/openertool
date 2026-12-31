@@ -78,14 +78,20 @@ public class ActionService : IActionService
     private readonly IEmailService? _emailService;
     private readonly ICalendarService? _calendarService;
     private readonly IHttpRequestSender _httpRequestSender;
+    private readonly TerminalGuard _guard;
+    private readonly Action<string> _setClipboard;
 
     public ActionService(
         IConfigService? configService = null,
         IStorageService? storageService = null,
         IEmailService? emailService = null,
         ICalendarService? calendarService = null,
-        IHttpRequestSender? httpRequestSender = null)
+        IHttpRequestSender? httpRequestSender = null,
+        TerminalGuard? guard = null,
+        Action<string>? setClipboard = null)
     {
+        _guard = guard ?? new TerminalGuard();
+        _setClipboard = setClipboard ?? ClipboardService.SetText;
         _configService = configService;
         _storageService = storageService;
         _emailService = emailService;
@@ -192,6 +198,12 @@ public class ActionService : IActionService
 
         if (returnValue)
         {
+            if (resolved.HoldsSecret && _guard.Blocks)
+            {
+                TerminalGuard.Refuse(AnsiConsole.Console, $"the text of '{key.Key}', which includes a stored secret,", TerminalGuard.ValueHints(key.Key));
+                return;
+            }
+
             Console.WriteLine(resolved.Value);
             return;
         }
@@ -215,6 +227,9 @@ public class ActionService : IActionService
             key.UrlAliases,
             key.DefaultParams);
 
+        resolved.HoldsSecret = KeyReferencePattern.Matches(resolved.Value).Any(match =>
+            vaultKeys?.FirstOrDefault(k => k?.Key != null && k.Key.Equals(match.Groups[1].Value, StringComparison.OrdinalIgnoreCase))
+                is { } referenced && TerminalGuard.IsSecret(referenced.KeyType));
         resolved.Value = ResolveKeyReferences(resolved.Value, vaultKeys, resolved.Warnings);
         return resolved;
     }
@@ -412,20 +427,27 @@ public class ActionService : IActionService
     {
         if (returnValue)
         {
-            Console.WriteLine(key.Value);
+            PrintStoredValue(key);
             return;
         }
 
-        try 
+        try
         {
             using var doc = JsonDocument.Parse(key.Value);
-            ClipboardService.SetText(key.Value);
+            _setClipboard(key.Value);
             AnsiConsole.MarkupLine("[green]JSON Data copied to clipboard![/]");
+            if (_guard.Blocks)
+            {
+                // The copy is what was asked for, so this is a note and not a failure.
+                CliOutput.Warn(AnsiConsole.Console, Markup.Escape($"The JSON is not shown in a terminal. To see it, add {TerminalGuard.ForceFlag}."));
+                return;
+            }
+
             AnsiConsole.Write(new JsonText(key.Value));
         }
         catch
         {
-             ClipboardService.SetText(key.Value);
+             _setClipboard(key.Value);
              AnsiConsole.MarkupLine("[yellow]Value was not valid JSON, copied as plain text.[/]");
         }
     }
@@ -433,11 +455,22 @@ public class ActionService : IActionService
     {
         if (returnValue)
         {
-            Console.WriteLine(key.Value);
+            PrintStoredValue(key);
             return;
         }
 
         TryCopyToClipboard(key.Value, "Data");
+    }
+
+    private void PrintStoredValue(OKey key)
+    {
+        if (_guard.Blocks)
+        {
+            TerminalGuard.Refuse(AnsiConsole.Console, $"the value of '{key.Key}'", TerminalGuard.ValueHints(key.Key));
+            return;
+        }
+
+        Console.WriteLine(key.Value);
     }
 
     private void HandleTotp(OKey key, bool returnValue = false, bool forceCopy = false)
@@ -603,6 +636,13 @@ public class ActionService : IActionService
                         }
                     }
                 }
+            }
+
+            if (lastContent.Length > 0 && _guard.Blocks)
+            {
+                TerminalGuard.Refuse(AnsiConsole.Console, $"the response from '{key.Key}' (the request was sent)",
+                    $"Capture or redirect it instead, for example: $({TerminalGuard.ReadCommand(key.Key)}) - this sends the request again.");
+                return;
             }
 
             try { AnsiConsole.Write(new JsonText(lastContent)); }
