@@ -1,28 +1,28 @@
 class Opener < Formula
   desc "CLI key vault that opens, runs, copies or sends what it stores"
   homepage "https://github.com/chkrishna2001/openertool"
-  version "1.8.7"
+  version "1.9.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/chkrishna2001/openertool/releases/download/v1.8.7/opener-darwin-arm64.tar.gz"
-      sha256 "8b4668da0944d7f3e7830d8d6125b4fa98c105544bf54870a1492d84c3ad5b67"
+      url "https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-darwin-arm64.tar.gz"
+      sha256 "4bd0f0c301e7a602d86ca3742ce8b6cc906e5ef00f1bf3398eef431c7578879d"
     end
     on_intel do
-      url "https://github.com/chkrishna2001/openertool/releases/download/v1.8.7/opener-darwin-x64.tar.gz"
-      sha256 "2233042b0c4ef0bc4feabf4b25fd254da7baf88248c33c6dad299250ab7ef4a5"
+      url "https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-darwin-x64.tar.gz"
+      sha256 "e74560d5c2559309a1c1d18ac755689707464aff903e2821130c7b4c3fd5af2b"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/chkrishna2001/openertool/releases/download/v1.8.7/opener-linux-arm64.tar.gz"
-      sha256 "ce2728f8fa7396a5899513399762aac378b7e0f05db6cc8f32689d0db90654e2"
+      url "https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-linux-arm64.tar.gz"
+      sha256 "00c0a1a8510d1cca793a4ed77fa5b953dbaa9b852b7a756c587965ef313f0dfd"
     end
     on_intel do
-      url "https://github.com/chkrishna2001/openertool/releases/download/v1.8.7/opener-linux-x64.tar.gz"
-      sha256 "4005c5ad0713337c80000eb8a643308f71cbe930ee196765867431df1592f313"
+      url "https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-linux-x64.tar.gz"
+      sha256 "c3fe7c74028ea7f0ead578736c8bcc0dea9f49f2200fb3f9cb8f85c358d98ffe"
     end
   end
 
