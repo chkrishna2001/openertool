@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-31 by "1.9.0 pushed, tag pending"
+Last updated 2026-12-31 by "released 1.9.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -47,9 +47,8 @@ Last updated 2026-12-31 by "1.9.0 pushed, tag pending"
 
 ## Last session
 
-- Pushed 1.9.0 (release commit `37f0532`): terminal guard, `Text` type, `change-type`, reserved command names; saved the 1.8 docs. 318 unit tests per TFM pass on Windows. Main runs green: integration tests on Linux, Windows and macOS (Intel), .NET 8 and 10 (run 52904792588); AOT builds (run 52904792594).
-- One earlier macOS run failed on a test race (console capture); fixed by putting the classes that run `ActionService` in the `ConsoleTests` collection.
-- **1.9.0 is not released:** auto mode blocked the tag command; the user has to run `git tag v1.9.0 37f0532` and `git push origin v1.9.0`. Latest release is 1.8.7.
+- Released 1.9.0 (tag `v1.9.0` = `37f0532`): terminal guard, `Text` type, `change-type`, reserved command names; saved the 1.8 docs. Run 52908464091 green on attempt 1; 318 unit tests per TFM on Windows. 8 GitHub release assets, NuGet lists 1.9.0, Homebrew and Scoop updated and tested (`bee1def`), docs site shows 1.9.0 with 1.8 at `/1.8/`. winget submitted nothing (first package PR still open).
+- A macOS test run failed once on a race in console capture: a test class that runs `ActionService` or a command needs `[Collection("ConsoleTests")]`.
 - Open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
