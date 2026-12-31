@@ -135,6 +135,10 @@ o change-type <key> <type>             # from 1.9.0
 o delete <key> -y
 ```
 
+From 1.9.0, `add` refuses a command name as a key name (`add`, `update`, `delete`, `change-type`,
+`list`, `view`, `docs`, `llms`, `backup`, `export`, `import`, `sync`, `config`; any case). A key that
+already has one, or arrives by `import`, runs with `o -- <name>`.
+
 `change-type` keeps the value and every setting. It fails, changing nothing, if the value does not
 fit `Totp`, `JsonData` or `Rest`. Moving a key from `Data`, `JsonData` or `Totp` to another type
 can put its value in `o list` and on screen: never do that to get at a value.

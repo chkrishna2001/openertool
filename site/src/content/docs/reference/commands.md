@@ -35,7 +35,8 @@ With no key, `o` opens the [picker](/openertool/guides/picker/).
 | `o list` | `-s <term>` |
 | `o view <key>` | `--force-print` |
 
-`add` refuses an existing name. `update` replaces the whole value and keeps the type.
+`add` refuses an existing name and, from 1.9.0, a command name (`add`, `list`, `sync`, `config`, …). A key
+that already has one runs with `o -- <name>`. `update` replaces the whole value and keeps the type.
 
 ### Changing a type
 

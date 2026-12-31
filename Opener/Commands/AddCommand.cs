@@ -53,6 +53,12 @@ public class AddCommand : Command
             var path = parsed.GetValueForOption(source.FromFile);
             var clipboard = parsed.GetValueForOption(source.FromClipboard);
 
+            if (CommandHelpers.IsReservedName(parsed, k))
+            {
+                CliOutput.Fail(_console, $"[red]'{Markup.Escape(k)}' is reserved: it is the name of an o command. Choose another name.[/]");
+                return;
+            }
+
             var keys = storageService.GetKeys();
             if (keys.Any(x => x?.Key != null && x.Key.Equals(k, StringComparison.OrdinalIgnoreCase)))
             {

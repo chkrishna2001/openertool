@@ -52,9 +52,10 @@ o update jira "https://new.atlassian.net/browse/{0}"
 o delete jira          # asks first; -y skips the question
 ```
 
-Key names are not case sensitive. Do not name a key after a command (`add`, `list`, `config`, `sync`,
-`docs`, `llms`, `backup`, `export`, `import`, `view`, `update`, `delete`, `change-type`), because `o list` runs the
-command, not your key.
+Key names are not case sensitive. Command names (`add`, `list`, `config`, `sync`, `docs`, `llms`,
+`backup`, `export`, `import`, `view`, `update`, `delete`, `change-type`) are reserved: from 1.9.0, `add`
+refuses them. A key saved under one of them earlier, or brought in by `import`, runs with `o -- list`,
+because `o list` runs the command.
 
 ## Where next
 

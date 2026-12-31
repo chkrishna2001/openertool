@@ -1,3 +1,5 @@
+using System.Linq;
+using System.CommandLine.Parsing;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,6 +15,15 @@ public static class CommandHelpers
 {
     public const string UrlAliasJsonHelp = "Inline JSON or a JSON file path. Shape: { \"placeholder\": { \"input\": \"replacement\" } }. Example file content: { \"env\": { \"d\": \"-dev\", \"u\": \"-uat\", \"p\": \"\" } }";
     public const string DefaultParamsJsonHelp = "Inline JSON or a JSON file path. Shape: { \"placeholder\": \"defaultValue\" }. Example file content: { \"user\": \"krishna\", \"region\": \"us\" }";
+
+    /// <summary>
+    /// Whether <paramref name="keyName"/> is the name or an alias of a root command, in any case:
+    /// `o <name>` runs the command, so a key of that name needs `o -- <name>`. Read from the
+    /// registered commands, so a new one is reserved without a list to update.
+    /// </summary>
+    public static bool IsReservedName(ParseResult parsed, string? keyName)
+        => parsed.RootCommandResult.Command.Subcommands
+            .Any(command => command.Aliases.Any(alias => alias.Equals(keyName, StringComparison.OrdinalIgnoreCase)));
 
     public static bool TryParsePairs(string[] pairs, out Dictionary<string, string> parsed, out string error)
     {
