@@ -1,6 +1,6 @@
 ---
 title: Commands and flags
-description: Every command and option in Opener 1.8.7.
+description: Every command and option in Opener 1.9.0.
 ---
 
 `o --help` and `o <command> --help` show the options of your installed version.
@@ -18,7 +18,7 @@ o [<key> [args...]] [options]
 | `-s`, `--search` | treat `<key>` as part of a name or description |
 | `-e`, `--elevated` | run a `LocalPath` as administrator or with `sudo` |
 | `-v`, `--view` | show the stored details, including the value |
-| `--force-print` | [print a secret into a terminal](/openertool/vault/security/#printing-in-a-terminal) (after 1.8.7) |
+| `--force-print` | [print a secret into a terminal](/openertool/vault/security/#printing-in-a-terminal) (from 1.9.0) |
 | `--` | pass what follows to the key |
 | `--version`, `-h` | version, help |
 
@@ -39,7 +39,7 @@ With no key, `o` opens the [picker](/openertool/guides/picker/).
 
 ### Changing a type
 
-`o change-type <key> <type>` (after 1.8.7) keeps the value, description, aliases, default params and
+`o change-type <key> <type>` (from 1.9.0) keeps the value, description, aliases, default params and
 elevated setting.
 
 - To `Totp`, `JsonData` or `Rest`, a value that does not fit is refused and nothing changes. As with

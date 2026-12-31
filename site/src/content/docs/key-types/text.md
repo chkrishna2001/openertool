@@ -9,7 +9,7 @@ Stores text exactly as given, such as notes, addresses or a standup checklist. `
 clipboard; `-r` prints it. It behaves like [`Data`](/openertool/key-types/data/), except that it is not
 treated as a secret: `-r`, `view` and `-v` print it in a terminal, and `o list` previews it.
 
-Added after 1.8.7. Older versions keep a `Text` key in the vault but list it as type `10` and cannot run
+Added in 1.9.0. Older versions keep a `Text` key in the vault but list it as type `10` and cannot run
 it, so update every machine that shares the vault.
 
 ## What it does not do

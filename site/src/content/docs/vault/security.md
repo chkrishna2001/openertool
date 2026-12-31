@@ -44,7 +44,7 @@ The whole vault is one encrypted blob, including key names and provider credenti
 
 ## Printing in a terminal
 
-After 1.8.7, `o` won't print a secret to your terminal by accident. When its output is a terminal, it
+From 1.9.0, `o` won't print a secret to your terminal by accident. When its output is a terminal, it
 refuses with a message and a non-zero exit code:
 
 - `-r` on `Data` and `JsonData` keys, and on `Template` keys that pull in a secret with `{{key:name}}`

@@ -1,0 +1,56 @@
+{
+  "sidebar": [
+    {
+      "label": "Start here",
+      "items": [
+        "install",
+        "getting-started"
+      ]
+    },
+    {
+      "label": "Key types",
+      "items": [
+        "key-types",
+        "key-types/web-path",
+        "key-types/local-path",
+        "key-types/data",
+        "key-types/json-data",
+        "key-types/rest",
+        "key-types/email-template",
+        "key-types/calendar-event",
+        "key-types/totp",
+        "key-types/template"
+      ]
+    },
+    {
+      "label": "Using keys",
+      "items": [
+        "guides/placeholders",
+        "guides/key-references",
+        "guides/picker",
+        "guides/large-values",
+        "guides/agents-and-scripts"
+      ]
+    },
+    {
+      "label": "Your vault",
+      "items": [
+        "vault/security",
+        "vault/portable-mode",
+        "vault/backup",
+        "vault/sync",
+        "vault/moving-machines"
+      ]
+    },
+    {
+      "label": "Reference",
+      "items": [
+        "reference/commands",
+        "reference/configuration",
+        "reference/key-builder",
+        "troubleshooting"
+      ]
+    }
+  ],
+  "excluded": []
+}

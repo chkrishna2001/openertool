@@ -18,7 +18,7 @@ $env:GH_TOKEN = o gh-token -r; gh repo list
 
 ## The terminal guard does not cover agents
 
-After 1.8.7, `o` won't [print a secret to your terminal](/openertool/vault/security/#printing-in-a-terminal)
+From 1.9.0, `o` won't [print a secret to your terminal](/openertool/vault/security/#printing-in-a-terminal)
 by accident. It only checks whether output goes to a terminal, so an agent or script that captures output
 gets the value as before.
 

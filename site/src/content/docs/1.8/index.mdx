@@ -1,0 +1,67 @@
+---
+title: Opener
+description: A command-line key vault that acts on what it stores.
+template: splash
+hero:
+  title: One key instead of 30 bookmarks
+  tagline: Ten services in three environments, one URL pattern. Save the pattern
+    once and tell <code>o</code> which one you want.
+  actions:
+    - text: Install
+      link: /openertool/1.8/install/
+      icon: right-arrow
+    - text: Getting started
+      link: /openertool/1.8/getting-started/
+      variant: minimal
+slug: "1.8"
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Save one key, then say what short forms mean and which environment is the usual one:
+
+```bash
+o add app "https://defaultspace.<app>-<env>.example.com" -t WebPath
+o config set-url-aliases env d=dev u=uat p=prod
+o config set-default-params env dev
+```
+
+Every service in every environment is now one short command:
+
+| You type | Opens |
+|---|---|
+| `o app billing` | `https://defaultspace.billing-dev.example.com` |
+| `o app orders u` | `https://defaultspace.orders-uat.example.com` |
+| `o app app=search env=p` | `https://defaultspace.search-prod.example.com` |
+
+A new service needs nothing added: `o app invoices` already works. Add `-r` to print the URL instead of
+opening it. [How placeholders, aliases and defaults work](/openertool/1.8/key-types/web-path/#one-key-for-many-urls).
+
+## More than links
+
+`o` is a cross-platform CLI for Windows, Linux and macOS. It keeps keys in an encrypted file on your
+machine and does something with each one when you call it: open a URL, run a program, copy a secret,
+call an HTTP API, draft an email, create a calendar event, produce a 2FA code or fill in a text template.
+
+These docs describe **Opener 1.8.7** (`o --version`).
+
+<CardGrid>
+  <Card title="Encrypted on disk" icon="document">
+    Keys and values are stored encrypted. Read [what that protects and what it does not](/openertool/1.8/vault/security/).
+  </Card>
+
+  <Card title="Acts on your keys" icon="rocket">
+    Nine [key types](/openertool/1.8/key-types/), each with its own behaviour when run.
+  </Card>
+
+  <Card title="Scripts and agents" icon="laptop">
+    `o <key> -r` hands a value to another command. See [agents and scripts](/openertool/1.8/guides/agents-and-scripts/).
+  </Card>
+
+  <Card title="Your own sync" icon="random">
+    Move the encrypted vault with [a git remote you control](/openertool/1.8/vault/sync/).
+  </Card>
+</CardGrid>
+
+New here? [Try it with a link, not a secret](/openertool/1.8/getting-started/), and tell us the first thing that
+tripped you up in [Discussions](https://github.com/chkrishna2001/openertool/discussions). Don't paste any secrets.

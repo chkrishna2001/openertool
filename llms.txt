@@ -4,7 +4,7 @@
 > email and calendar templates, TOTP seeds and text templates, encrypted on this machine,
 > and acts on them by name. This file tells an AI agent how to use it safely.
 
-Written for Opener 1.8.7 (`o --version`). `o llms` prints this file for the installed version.
+Written for Opener 1.9.0 (`o --version`). `o llms` prints this file for the installed version.
 
 ## Rules for agents
 
@@ -16,7 +16,7 @@ Written for Opener 1.8.7 (`o --version`). `o llms` prints this file for the inst
 - **`-r` is not read-only for `Rest` keys.** It still sends the request.
 - **`o view <key>` and `o <key> -v` print the full stored value,** secrets included. Use
   `o list` to find a key and see its type.
-- **Do not count on the terminal guard.** Versions after 1.8.7 won't print a secret to a terminal
+- **Do not count on the terminal guard.** Versions from 1.9.0 won't print a secret to a terminal
   by accident (see below). It does nothing when output is captured, which is how most agents run
   commands. Do not add `--force-print` unless the user asked to see the value.
 - **Do not change the vault unless the user asks** (`add`, `update`, `change-type`, `delete`, `import`,
@@ -97,7 +97,7 @@ print the secret. The response body is printed as the server sends it.
 
 ## In a terminal
 
-Versions after 1.8.7 won't print a secret to your terminal by accident. When stdout is a
+Versions from 1.9.0 won't print a secret to your terminal by accident. When stdout is a
 terminal, these are refused (message on stderr, non-zero exit) unless you add `--force-print`:
 
 - `-r` on `Data` and `JsonData`, and on a `Template` that pulls in one of those (or a `Totp` key)
@@ -131,7 +131,7 @@ o deploy -- -v                 # after `--`, flags go to the key, not to o
 ```bash
 o add <key> <value> -t <type>          # type defaults to Data
 o update <key> <value>
-o change-type <key> <type>             # after 1.8.7
+o change-type <key> <type>             # from 1.9.0
 o delete <key> -y
 ```
 
@@ -151,7 +151,7 @@ o add <key> --from-clipboard
 was stored.
 
 Types: `WebPath`, `LocalPath`, `Data`, `Text`, `JsonData`, `Rest`, `EmailTemplate`, `CalendarEvent`,
-`Totp`, `Template`. `Data` is for secrets; `Text` (after 1.8.7) is for plain text. Older versions
+`Totp`, `Template`. `Data` is for secrets; `Text` (from 1.9.0) is for plain text. Older versions
 list a `Text` key as type `10` and cannot run it.
 
 ## Rest keys
