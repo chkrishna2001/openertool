@@ -21,6 +21,7 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 - A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (from 1.8.7; issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - Terminal guard (on main, not released): when stdout is a terminal, secrets are not printed without `--force-print` (`Services/TerminalGuard.cs`; CHANGELOG [Unreleased] has the exact list).
+- `o change-type <key> <type>` (on main only) converts in place; validates Totp, JsonData and Rest.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
@@ -45,7 +46,7 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 
 ## Last session
 
-- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 285 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
+- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 311 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
 - Waiting on the user: push and release (behaviour change, so likely 1.9.0; docs then need a saved 1.8 version, see "Docs versions" below, and "after 1.8.7" wording can become the real number).
 
 ## Next task

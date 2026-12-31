@@ -44,6 +44,7 @@ public sealed class ExitCodeTests : IDisposable
     [InlineData("nope", "-r")]
     [InlineData("view", "nope")]
     [InlineData("delete", "nope")]
+    [InlineData("change-type", "nope", "Text")]
     [InlineData("update", "nope", "x")]
     [InlineData("import", "missing.dat")]
     [InlineData("zzz", "-s", "-r")]

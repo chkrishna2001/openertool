@@ -4,7 +4,7 @@ description: The ten key types and what happens when you run each.
 ---
 
 Set the type with `-t` when you add a key. The default is `Data`. `update` changes the value, not the type:
-to change a type, delete the key and add it again.
+use [`change-type`](/openertool/reference/commands/#changing-a-type) for that.
 
 | Type | Value | `o <key>` | `o <key> -r` |
 |---|---|---|---|

@@ -53,7 +53,7 @@ o delete jira          # asks first; -y skips the question
 ```
 
 Key names are not case sensitive. Do not name a key after a command (`add`, `list`, `config`, `sync`,
-`docs`, `llms`, `backup`, `export`, `import`, `view`, `update`, `delete`), because `o list` runs the
+`docs`, `llms`, `backup`, `export`, `import`, `view`, `update`, `delete`, `change-type`), because `o list` runs the
 command, not your key.
 
 ## Where next

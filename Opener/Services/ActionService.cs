@@ -666,7 +666,7 @@ public class ActionService : IActionService
     /// chain - detected by peeking for a top-level "steps" array so both shapes can share one
     /// execution path.
     /// </summary>
-    private static List<RestData>? ParseRestSteps(string json)
+    internal static List<RestData>? ParseRestSteps(string json)
     {
         using var probe = JsonDocument.Parse(json);
         bool isChain = probe.RootElement.ValueKind == JsonValueKind.Object &&

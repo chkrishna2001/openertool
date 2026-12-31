@@ -158,6 +158,9 @@ o githubtoken -c    # force copy token to clipboard
 o token -s          # search keys containing "token"; show matches or execute if single
 o myemail -v        # view raw email template JSON details
 
+# Change a key's type, keeping its value and settings, e.g. a note stored as a secret
+o change-type standup Text
+
 # List all keys
 o list
 o list -s github

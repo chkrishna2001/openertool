@@ -60,7 +60,7 @@ o config enable-auto-sync
 o config disable-auto-sync
 ```
 
-Pushes in the background after `add`, `update`, `delete` and `import`, waiting at most 5 seconds before the
+Pushes in the background after `add`, `update`, `change-type`, `delete` and `import`, waiting at most 5 seconds before the
 command exits. A failure is only a warning. It never pulls, so run `o sync pull` on your other machines
 **before** you change something there.
 

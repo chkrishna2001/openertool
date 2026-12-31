@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `o change-type <key> <type>` changes a key's type and keeps its value, description, aliases, default params and elevated setting. A value that does not fit `Totp`, `JsonData` or `Rest` is refused. A key already named `change-type` is now run with `o -- change-type`.
 - `Text` key type for plain text you want to read: like `Data`, but it prints in a terminal and `o list` shows its preview. Use `Data` for secrets and `Text` for everything else; existing keys stay `Data`. **Older versions of `o`** keep a `Text` key in the vault but list it as type `10` and cannot run it, so update every machine that shares the vault.
 
 ### Changed

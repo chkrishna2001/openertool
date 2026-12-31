@@ -7,7 +7,7 @@ description: Error messages and what to do about them.
 |---|---|
 | `o: command not found` | Open a new terminal; check the [install folder](/openertool/install/) is on `PATH`. |
 | `Key 'x' not found.` | `o list -s x`. Check `o config show` points at the vault you expect, and whether `OPENER_HOME` or `OPENER_DATA_DIR` is set. |
-| `Key 'x' already exists. Use update command.` | `o update x ...`, or delete it first to change its type. |
+| `Key 'x' already exists. Use update command.` | `o update x ...`; `o change-type x <type>` changes its type. |
 | `The vault is locked.` | Run `o list` in your own terminal and enter the password. In 1.8.2 this message can appear twice. |
 | `Failed to decrypt data. Ensure you are running as the same user...` | A vault from another machine or user, or the wrong mode. For a pulled or copied password vault run `o config set-encryption portable`. |
 | `Failed to decrypt. Invalid password or corrupted data.` | Wrong export or vault password. |

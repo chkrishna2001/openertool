@@ -30,11 +30,23 @@ With no key, `o` opens the [picker](/openertool/guides/picker/).
 |---|---|
 | `o add <key> [value]` | `-t <type>`, `--from-file <path\|->`, `--from-clipboard`, `--url-aliases`, `--default-params`, `-e` |
 | `o update <key> [value]` | `--from-file`, `--from-clipboard`, `--url-aliases`, `--default-params`, `-e true\|false` |
+| `o change-type <key> <type>` | |
 | `o delete <key>` | `-y` |
 | `o list` | `-s <term>` |
 | `o view <key>` | `--force-print` |
 
 `add` refuses an existing name. `update` replaces the whole value and keeps the type.
+
+### Changing a type
+
+`o change-type <key> <type>` (after 1.8.7) keeps the value, description, aliases, default params and
+elevated setting.
+
+- To `Totp`, `JsonData` or `Rest`, a value that does not fit is refused and nothing changes. As with
+  `add`, `Totp` stores only the secret from an `otpauth://` URI.
+- From `Data`, `JsonData` or `Totp` to any other type, the value is no longer guarded. `o` says so: it can
+  show in a terminal and in `o list`.
+- From `Totp` to `Data`, `-r` gives the seed where it used to give a code.
 
 ## Backup and sync
 

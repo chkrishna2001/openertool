@@ -62,6 +62,7 @@ public class OpenerRootCommand : RootCommand
         AddCommand(new AddCommand(storageService, console, configService, gitSyncService, readClipboard));
         AddCommand(new UpdateCommand(storageService, console, configService, gitSyncService, readClipboard));
         AddCommand(new DeleteCommand(storageService, console, configService, gitSyncService));
+        AddCommand(new ChangeTypeCommand(storageService, console, configService, gitSyncService));
         AddCommand(new ListCommand(storageService, console));
         AddCommand(new ViewCommand(storageService, console, _guard, forcePrintOpt));
         AddCommand(new DocsCommand(console));

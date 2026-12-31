@@ -29,8 +29,8 @@ Daily at 10, room 4
 
 ## Moving a note from `Data`
 
-`update` keeps a key's type, so add it again under `Text`:
+[`change-type`](/openertool/reference/commands/#changing-a-type) keeps the value and settings:
 
 ```bash
-o notes -r | o add notes-text --from-file - -t Text
+o change-type notes Text
 ```
