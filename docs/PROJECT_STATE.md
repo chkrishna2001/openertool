@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-31 by "terminal guard for secrets"
+Last updated 2026-12-31 by "1.9.0 pushed, tag pending"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -47,8 +47,10 @@ Last updated 2026-12-31 by "terminal guard for secrets"
 
 ## Last session
 
-- Built the terminal guard the user approved, ahead of a Show HN post on 2027-01-05. Committed locally on main; not pushed, tagged or released, version still 1.8.7. 311 tests pass on net8.0 and net10.0; checked in a real Windows terminal with a sandbox vault (refused with exit 1, `--force-print` prints, captured output unchanged). Linux/macOS terminals not tried.
-- Waiting on the user: push and release (behaviour change, so likely 1.9.0; docs then need a saved 1.8 version, see "Docs versions" below, and "after 1.8.7" wording can become the real number).
+- Pushed 1.9.0 (release commit `37f0532`): terminal guard, `Text` type, `change-type`, reserved command names; saved the 1.8 docs. 318 unit tests per TFM pass on Windows. Main runs green: integration tests on Linux, Windows and macOS (Intel), .NET 8 and 10 (run 52904792588); AOT builds (run 52904792594).
+- One earlier macOS run failed on a test race (console capture); fixed by putting the classes that run `ActionService` in the `ConsoleTests` collection.
+- **1.9.0 is not released:** auto mode blocked the tag command; the user has to run `git tag v1.9.0 37f0532` and `git push origin v1.9.0`. Latest release is 1.8.7.
+- Open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
