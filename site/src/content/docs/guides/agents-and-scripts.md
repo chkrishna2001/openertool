@@ -8,6 +8,8 @@ description: Use keys from scripts and coding agents without showing secrets.
 
 ## Pass a secret without printing it
 
+A script or agent needs only the key's name. The value goes from the encrypted vault to the command:
+
 ```bash
 GH_TOKEN="$(o gh-token -r)" gh repo list
 ```
@@ -16,11 +18,15 @@ GH_TOKEN="$(o gh-token -r)" gh repo list
 $env:GH_TOKEN = o gh-token -r; gh repo list
 ```
 
-## The terminal guard does not cover agents
+## What stays off screen, and the limit
 
-From 1.9.0, `o` won't [print a secret to your terminal](/openertool/vault/security/#printing-in-a-terminal)
-by accident. It only checks whether output goes to a terminal, so an agent or script that captures output
-gets the value as before.
+- From 1.9.0, `o` won't [print a secret to your terminal](/openertool/vault/security/#printing-in-a-terminal)
+  by accident.
+- `o list` finds a key without showing `Data`, `JsonData` or `Totp` values. Other types show a preview.
+
+`o` is not a sandbox against code running as you, and neither are `.env` files or shell history. An agent or
+script that captures output sees what `-r` and `view` print: the terminal check does not apply to it. See
+[security](/openertool/vault/security/).
 
 ## What to rely on
 
@@ -42,8 +48,7 @@ gets the value as before.
 - Never add `--force-print` unless you were asked to show the value.
 - Change the vault only when you were asked to. With auto-sync on, changes are pushed.
 
-These are instructions, not a barrier. Anything running as your user can read the whole vault; see
-[security](/openertool/vault/security/).
+These are instructions, not a barrier.
 
 ## Try things in a sandbox
 

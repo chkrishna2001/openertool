@@ -2,9 +2,9 @@
 
 [![Documentation](https://img.shields.io/badge/docs-chkrishna2001.github.io%2Fopenertool-blue)](https://chkrishna2001.github.io/openertool/)
 
-**Opener** is a secure, developer-friendly, **cross-platform** CLI tool for managing and quickly accessing your frequently used sensitive data, links, scripts, and API calls. It stores data in an **encrypted** local file and integrates seamlessly into your terminal workflow.
+**Opener** is a developer-friendly, **cross-platform** CLI tool for managing and quickly accessing your frequently used links, scripts, secrets and API calls. It stores them in an **encrypted** local file and integrates seamlessly into your terminal workflow.
 
-Think of it as a secure key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
+Think of it as an encrypted key-value store for your CLI that can "act" on the keys: opening browsers, running scripts, copying secrets to clipboard, or making API calls.
 
 **10 services × 3 environments = 30 bookmarks. Or one key.**
 
@@ -51,7 +51,14 @@ Full documentation: **[chkrishna2001.github.io/openertool](https://chkrishna2001
 
 I have been using this tool, in one form or another, for 14 years, and finally decided to open source it. It gives me one short name for every link, script, snippet, secret and API call I use in a day.
 
-Scripts and AI agents can use a key by name: `$(o openai-key -r)` passes it straight into the command that needs it without printing it. Typed on its own in a terminal, `o openai-key -r` refuses: `o` won't print a secret to your terminal by accident (`--force-print` overrides). That is not a security boundary: pipes, `tee`, redirects and `--force-print` still expose the value, and it does not protect against agents that capture output.
+## Secrets
+
+- **Encrypted at rest.** The vault is one encrypted file: DPAPI for your Windows user, or AES-256-GCM with a key file in your home folder on Linux and macOS.
+- **Used by name.** `$(o openai-key -r)` passes a key straight into the command that needs it, without showing it on screen.
+- **No accidental printing.** Typed on its own in a terminal, `o openai-key -r` refuses: from 1.9.0, `o` won't print a secret to your terminal by accident (`--force-print` overrides).
+- **Hidden in the list.** `o list` does not show `Data`, `JsonData` or `Totp` values. Other types show a preview.
+
+The limit: `o` is not a sandbox against code running as you, and neither are `.env` files or shell history. Such code can run `o`, and an agent or script that captures output sees what `-r` and `view` print. What each encryption mode covers, and the other limits: [Security](https://chkrishna2001.github.io/openertool/vault/security/).
 
 ## 🌍 Cross-Platform Support
 
@@ -109,7 +116,7 @@ Once installed, use the shorthand command `o` to access the tool.
 
 ## ✨ Features
 
-- **Secure Storage**: All data is encrypted at rest.
+- **Encrypted Storage**: The vault is encrypted at rest.
   - **Local Mode (Default)**: Zero-config. Uses DPAPI on Windows or a local machine-key on Linux/macOS.
   - **Portable Mode**: Uses AES-256-GCM with a password. Ideal for syncing via OneDrive/Dropbox or moving between machines.
 - **Rich TUI**: Interactive tables and colored output using [Spectre.Console](https://spectreconsole.net/).
@@ -118,7 +125,7 @@ Once installed, use the shorthand command `o` to access the tool.
 - **Actionable Keys**: Not just storage — Opener acts on your data:
   - `WebPath`: Opens URLs in your default browser (supports dynamic placeholders).
   - `LocalPath`: Executes files, scripts, or opens folders.
-  - `Data`: Securely copies secrets to your clipboard.
+  - `Data`: Copies secrets to your clipboard.
   - `Text`: Plain text you want to read, copied or printed like `Data` but never withheld from a terminal.
   - `JsonData`: Pretty-prints JSON and copies it to your clipboard.
   - `Rest`: Executes defined REST API calls directly from the terminal, including multi-step chains that pass a token from one call into the next.
@@ -361,7 +368,7 @@ o new-standup   # creates a new event; it does not read or sync your calendar
 
 #### 8. Two-Factor Codes (`Totp`)
 Store a 2FA seed and generate the live 6-digit code, using the same algorithm (RFC 6238)
-as Google Authenticator/Authy — no separate app needed. Accepts either the raw base32
+as Google Authenticator/Authy. Accepts either the raw base32
 secret or a full `otpauth://` URI (the secret is extracted automatically).
 
 ```bash
@@ -370,9 +377,9 @@ o github            # copies the current code to your clipboard
 o github -r         # prints the current code instead
 ```
 
-Because a compromised vault would then expose both a password *and* its 2FA code together,
-this is best suited to lower-stakes accounts (internal tools, staging) rather than the
-account tied to the vault's own recovery (e.g. your primary email or GitHub).
+It is a convenience for codes you need at the terminal, such as internal tools and staging.
+Keep banking and primary accounts in an authenticator app, including the email or GitHub
+account that protects the vault: a vault holding a password *and* its 2FA seed holds both factors.
 
 #### 9. Text Templates (`Template`)
 Text with placeholders: snippets, commit messages, canned replies, commands. Uses the same

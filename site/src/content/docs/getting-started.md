@@ -3,8 +3,7 @@ title: Getting started
 description: Add your first key, use it, change it and remove it.
 ---
 
-Start with a link you open often, not a secret. Use it for a day before you trust the tool with anything
-sensitive.
+Start with a link you open often: you need no secrets to try it. Add those once you are comfortable with it.
 
 ## 1. Add a key
 
@@ -32,8 +31,8 @@ https://your-company.atlassian.net/browse/PROJ-123
 
 ## 3. Store a secret
 
-A command line can end up in your shell history. For secrets, read the value from the clipboard or a pipe
-instead of typing it:
+The vault is encrypted, and you use a secret by name. To keep it out of your shell history too, read the
+value from the clipboard or a pipe instead of typing it:
 
 ```bash
 o add gh-token --from-clipboard
@@ -44,7 +43,7 @@ o add gh-token --from-clipboard
 ## 4. Find, look at, change, remove
 
 ```bash
-o list                 # all keys; secrets are masked
+o list                 # all keys; Data, JsonData and Totp values are not shown
 o list -s jira         # filter by name
 o                      # searchable picker
 o view jira            # full stored value
@@ -60,5 +59,6 @@ because `o list` runs the command.
 ## Where next
 
 - [Key types](/openertool/key-types/): what each one does when you run it.
-- [Security](/openertool/vault/security/): read this before storing anything that matters.
+- [Security](/openertool/vault/security/): what protects your secrets and where that stops. Read it before
+  storing anything that matters.
 - [Backup and export](/openertool/vault/backup/).

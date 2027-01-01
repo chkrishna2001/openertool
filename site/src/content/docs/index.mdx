@@ -44,8 +44,9 @@ call an HTTP API, draft an email, create a calendar event, produce a 2FA code or
 These docs describe **Opener 1.9.0** (`o --version`).
 
 <CardGrid>
-  <Card title="Encrypted on disk" icon="document">
-    Keys and values are stored encrypted. Read [what that protects and what it does not](/openertool/vault/security/).
+  <Card title="Encrypted, used by name" icon="document">
+    Secrets are stored encrypted, passed to commands by name, and not printed to your terminal by accident.
+    [What it protects, and where it stops](/openertool/vault/security/).
   </Card>
   <Card title="Acts on your keys" icon="rocket">
     Nine [key types](/openertool/key-types/), each with its own behaviour when run.

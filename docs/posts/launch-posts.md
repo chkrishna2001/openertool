@@ -13,7 +13,7 @@ For direct messages and the pinned Discussion. Not for Hacker News (see below).
 ## Getting people to try it
 
 - Trust is the likely barrier for a new secrets tool. Lead with a use that needs no secret (a link), then secrets.
-- Say plainly what it does not protect against, and, if it is true, that it has had no independent security review.
+- Say what it protects first, then plainly and once what it does not, and, if it is true, that it has had no independent security review.
 - Ask a few developers one at a time and fix what stops each one before posting widely.
 - Stay to answer every comment; post again only for a real milestone.
 - HN bans generated or AI-edited text in posts and comments: write the Show HN title and every reply by hand, using the points below only as a reminder. https://news.ycombinator.com/newsguidelines.html
@@ -30,8 +30,8 @@ First comment: write it in your own words. Points to cover:
 - Open with: you have used this, in one form or another, for 14 years and finally decided to open source it. Leave jobs and employers out.
 - The problem: ticket URLs in bookmarks, deploy commands in a notes file, API calls in an HTTP client, tokens in a password manager.
 - `o jira PROJ-123` opens the ticket. One name, and `o <name>` opens, runs, copies or sends.
-- Agents and scripts can use a secret by name: `$(o openai-key -r)` passes it straight into the command that needs it. `-r` on its own prints the value, so an agent that runs it bare does see it.
-- What it does not protect against: anything running as your user can read the vault through `o`.
+- What protects a secret: the vault is encrypted at rest; agents and scripts use it by name (`$(o openai-key -r)` passes it straight into the command that needs it); `o` won't print it to your terminal by accident; `o list` does not show `Data` values (other types show a preview).
+- The limit, once: it is not a sandbox against code running as you, and neither are `.env` files or shell history. An agent that captures output sees what `-r` and `view` print. No independent security review.
 - MIT, native binaries for Windows, macOS and Linux, no account, no server, no telemetry.
 - macOS: say what you actually tested.
 - Ask: what would you store in it, and what stops you trusting it with secrets?

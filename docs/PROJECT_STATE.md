@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2026-12-31 by "released 1.9.0"
+Last updated 2027-01-01 by "security framing reorder"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -30,6 +30,7 @@ Last updated 2026-12-31 by "released 1.9.0"
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
+- Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; committed, not pushed: waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
@@ -47,14 +48,13 @@ Last updated 2026-12-31 by "released 1.9.0"
 
 ## Last session
 
-- Released 1.9.0 (tag `v1.9.0` = `37f0532`): terminal guard, `Text` type, `change-type`, reserved command names; saved the 1.8 docs. Run 52908464091 green on attempt 1; 318 unit tests per TFM on Windows. 8 GitHub release assets, NuGet lists 1.9.0, Homebrew and Scoop updated and tested (`bee1def`), docs site shows 1.9.0 with 1.8 at `/1.8/`. winget submitted nothing (first package PR still open).
-- A macOS test run failed once on a race in console capture: a test class that runs `ActionService` or a command needs `[Collection("ConsoleTests")]`.
-- Open from 1.8.4: AI Lounge tester request posted 2026-12-29, open 30 days (https://ai.lounge.ai/beta?tab=submit#b-f47854b9-73ed-453a-aa7e-6124a22d0dff); `PACKAGES_TOKEN` expires 2027-12-29. The user decided never to ask for stars.
+- Reordered the security framing (wording only, no code). Docs build passed with all internal links valid; the `llms` test passed on net8.0 and net10.0.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- Security wording (user decision): lead with the protection, then the limit once: "not a sandbox against code running as you; neither are `.env` files or shell history". Never say "masked list": only `Data`, `JsonData` and `Totp` are hidden. Linux/macOS local mode keeps the key in the home folder, so do not claim a home backup is protected. TOTP is a convenience; banking and primary accounts stay in an authenticator app.
 - The terminal guard is for accidents, never a security boundary: say "won't print a secret to your terminal by accident" and that pipes, `tee`, redirects, `--force-print` and capturing agents still get the value. No environment override or short alias (user decision).
 - Guarded as secret: `Data`, `JsonData`, `Totp` seed. `Text` is the unguarded twin of `Data`. `Rest` is not guarded at all (user decision: a literal token in it is the user's mistake). Still printed in a terminal: inline secrets in other types, `o list` previews, resolved values in email/calendar run messages and launch errors.
 - Never print a resolved Rest URL or, for a request holding stored values, an exception's text: build display text from the template, not by searching the result for secrets. Response bodies and stored URL aliases/defaults are printed as they are.

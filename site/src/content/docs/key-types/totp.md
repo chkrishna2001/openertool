@@ -8,6 +8,9 @@ description: Generate the current 2FA code from a stored seed.
 Stores a TOTP seed and produces the current 6-digit code (RFC 6238, SHA-1, 30 seconds), as authenticator
 apps do. The value is a base32 secret or an `otpauth://` URI, from which only the secret is kept.
 
+It is a convenience for codes you need at the terminal. Keep banking and primary accounts in an
+authenticator app.
+
 ## What it does not do
 
 - No 8-digit codes, other periods or SHA-256/512: those settings in a URI are ignored, so such codes are wrong.
@@ -38,8 +41,8 @@ Invalid TOTP secret: '!' is not a valid base32 character in the TOTP secret.
 
 ## Common mistakes
 
-- **Keeping a password and its 2FA seed in the same vault.** Whoever opens the vault has both factors. Use it
-  for lower-stakes accounts, never for the email or git account that protects the vault itself.
+- **Keeping a password and its 2FA seed in the same vault.** Whoever opens the vault has both factors, so
+  never do it for the email or git account that protects the vault itself.
 - **Removing your authenticator app** before checking the codes work, or without saving recovery codes.
 - **A wrong system clock** gives wrong codes.
 - `o view` and `o gh-totp -v` show the seed itself. In a terminal they need `--force-print` (from 1.9.0);
