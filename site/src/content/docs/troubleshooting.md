@@ -21,7 +21,7 @@ description: Error messages and what to do about them.
 | `Status: Conflict` | [Sync conflict](/openertool/vault/sync/#conflict). |
 | `Push failed: To ...` | The remote has changes you do not have (a conflict), or you lack permission. Run `o sync status`. |
 | `Not authenticated with Microsoft Graph.` | `o config auth-graph`. |
-| SMTP sending fails | Check server, port and `--ssl`; many providers need an app password. Port 465 is not supported. |
+| SMTP sending fails | Check server and port; many providers need an app password. From 1.10.0 a server without STARTTLS is refused unless set up with `--no-ssl`. Port 465 is not supported. |
 | A meeting at the wrong time | See [start times](/openertool/key-types/calendar-event/#start-times). |
 | `Error saving keys to ...` or `Unable to write storage file at ...` | The storage folder cannot be created or written to. `o config set-location <path>`. |
 

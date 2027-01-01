@@ -5,15 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.10.0] - 2027-01-01
+
+**Breaking changes** in this release: TOTP seeds are never displayed, SMTP mail is encrypted by default, the sync token is no longer sent over plain `http://`, and syncing with a token needs git 2.31 or later.
 
 ### Added
 - `o config clear-sync-token` removes the stored git sync token.
+- A privacy policy, [PRIVACY.md](https://github.com/chkrishna2001/openertool/blob/main/PRIVACY.md).
 
 ### Changed
-- **Breaking:** SMTP mail is encrypted (STARTTLS) unless the server is `localhost`, `127.0.0.1` or `::1`. A server without STARTTLS is now refused: run `o config set-provider smtp` again with `--no-ssl` to send in clear text. `--ssl` still works and also requires TLS for a local server.
-- **Breaking:** the git sync token is no longer sent to a plain `http://` remote on another machine. Use `https://` or SSH, or remove the token.
-- The sync token reaches `git` through environment variables, not its command line. This needs git 2.31 or later.
+- **Breaking:** SMTP mail is encrypted (STARTTLS) unless the server is `localhost`, `127.0.0.1` or `::1`, including for providers already set up without `--ssl`. A server without STARTTLS is now refused: run `o config set-provider smtp` again with `--no-ssl` to send in clear text. `--ssl` still works and also requires TLS for a local server.
+- **Breaking:** the git sync token is no longer sent to a plain `http://` remote on another machine: `o sync push`, `pull` and `status` refuse while a token is stored. Use `https://` or SSH, or remove the token.
+- **Breaking:** the sync token reaches `git` through environment variables, not its command line. Syncing with a stored token now needs git 2.31 or later.
 - On macOS the portable-mode password and sync token are handed to `security` on stdin, not its command line.
 - Calendar `.ics` files are written to a folder only you can read, and deleted by a later calendar run once older than a day. Files from earlier versions are left where they are.
 - Microsoft Graph sign-in no longer asks for `User.Read`. Permission already granted stays until you revoke it at Microsoft.
