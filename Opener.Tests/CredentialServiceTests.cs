@@ -146,22 +146,45 @@ public class CredentialServiceTests
         fallback.Verify(f => f.GetPassword(), Times.Never);
     }
 
-    [Fact]
-    public void MacKeychain_WhenCliPresent_SetPassword_CallsAddGenericPassword()
+    [Theory]
+    [InlineData("my-password", "\"my-password\"")]
+    [InlineData("a b\"c\\d'e", "\"a b\\\"c\\\\d'e\"")]
+    public void MacKeychain_SetPassword_SendsThePasswordOnStdinNotOnTheCommandLine(string password, string quoted)
+    {
+        var calls = new List<(string[] Args, string? Input)>();
+        var runner = new Mock<IProcessRunner>();
+        runner.Setup(r => r.CommandExists("security")).Returns(true);
+        runner.Setup(r => r.Run("security", It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
+            .Returns<string, string[], string?, TimeSpan?, IReadOnlyDictionary<string, string>?>((_, args, input, _, _) =>
+            {
+                calls.Add((args, input));
+                return new ProcessRunResult(0, args[0] == "find-generic-password" ? password + "\n" : "", "");
+            });
+        var fallback = new Mock<ICredentialService>();
+
+        new MacKeychainCredentialService(runner.Object, fallback.Object).SetPassword(password);
+
+        Assert.DoesNotContain(calls, c => c.Args.Contains(password));
+        var store = Assert.Single(calls, c => c.Args[0] == "-i");
+        Assert.EndsWith($" -s \"opener\" -w {quoted} -U\n", store.Input);
+        fallback.Verify(f => f.SetPassword(It.IsAny<string>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("new-password")]
+    [InlineData("two\nlines")]
+    public void MacKeychain_SetPassword_NotReadBack_DeletesTheOldItemAndUsesTheFile(string password)
     {
         var runner = new Mock<IProcessRunner>();
         runner.Setup(r => r.CommandExists("security")).Returns(true);
-        runner.Setup(r => r.Run("security", It.Is<string[]>(a =>
-                a[0] == "add-generic-password" && a[1] == "-a" && a[3] == "-s" && a[4] == "opener" && a[5] == "-w" && a[6] == "my-password" && a[7] == "-U"),
-                null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
-            .Returns(new ProcessRunResult(0, "", ""));
-
+        runner.Setup(r => r.Run("security", It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
+            .Returns(new ProcessRunResult(0, "old-password\n", ""));
         var fallback = new Mock<ICredentialService>();
-        var service = new MacKeychainCredentialService(runner.Object, fallback.Object);
 
-        service.SetPassword("my-password");
+        new MacKeychainCredentialService(runner.Object, fallback.Object).SetPassword(password);
 
-        fallback.Verify(f => f.SetPassword(It.IsAny<string>()), Times.Never);
+        runner.Verify(r => r.Run("security", It.Is<string[]>(a => a[0] == "delete-generic-password"), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
+        fallback.Verify(f => f.SetPassword(password), Times.Once);
     }
 
     [Fact]
@@ -242,8 +265,8 @@ public class CredentialServiceTests
         vaultService.SetPassword("vault-secret");
         gitSyncService.SetPassword("git-token");
 
-        runner.Verify(r => r.Run("security", It.Is<string[]>(a => a.Contains("opener")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
-        runner.Verify(r => r.Run("security", It.Is<string[]>(a => a.Contains("opener-git-sync")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
+        runner.Verify(r => r.Run("security", It.IsAny<string[]>(), It.Is<string?>(i => i != null && i.Contains("-s \"opener\" ")), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
+        runner.Verify(r => r.Run("security", It.IsAny<string[]>(), It.Is<string?>(i => i != null && i.Contains("-s \"opener-git-sync\" ")), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
     }
 
 }

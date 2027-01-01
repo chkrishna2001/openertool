@@ -265,37 +265,59 @@ public class MacKeychainCredentialService : ICredentialService
             return;
         }
 
+        if (TryStoreInKeychain(password)) return;
+
+        // An older item left in the keychain would be read ahead of the file.
+        DeleteKeychainItem();
+        _fallback.SetPassword(password);
+    }
+
+    // `security -i` reads one command per line into a 4096-byte buffer.
+    private const int MaxCommandLength = 4000;
+
+    /// <summary>
+    /// Hands the password to `security -i` on stdin, because a command line is visible in
+    /// process lists. Its exit code does not say enough, so the item is read back.
+    /// </summary>
+    private bool TryStoreInKeychain(string password)
+    {
+        if (password.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0) return false;
+
+        // -U: update the item in place if one already exists for this account/service.
+        var command = $"add-generic-password -a {Quote(_account)} -s {Quote(_serviceName)} -w {Quote(password)} -U\n";
+        if (Encoding.UTF8.GetByteCount(command) > MaxCommandLength) return false;
+
         try
         {
-            // -U: update the item in place if one already exists for this account/service.
-            var result = _runner.Run(
-                CommandName,
-                new[] { "add-generic-password", "-a", _account, "-s", _serviceName, "-w", password, "-U" });
-
-            if (result.ExitCode != 0)
-            {
-                throw new InvalidOperationException($"security add-generic-password failed: {result.StandardError}");
-            }
+            _runner.Run(CommandName, new[] { "-i" }, command);
+            var check = _runner.Run(CommandName, new[] { "find-generic-password", "-a", _account, "-s", _serviceName, "-w" });
+            return check.ExitCode == 0 && check.StandardOutput.TrimEnd('\r', '\n') == password;
         }
         catch
         {
-            _fallback.SetPassword(password);
+            return false;
+        }
+    }
+
+    /// <summary>Quoting as `security -i` splits a line: inside quotes, a backslash escapes.</summary>
+    private static string Quote(string value) =>
+        "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+
+    private void DeleteKeychainItem()
+    {
+        try
+        {
+            _runner.Run(CommandName, new[] { "delete-generic-password", "-a", _account, "-s", _serviceName });
+        }
+        catch
+        {
+            // Best-effort.
         }
     }
 
     public void ClearPassword()
     {
-        if (IsAvailable)
-        {
-            try
-            {
-                _runner.Run(CommandName, new[] { "delete-generic-password", "-a", _account, "-s", _serviceName });
-            }
-            catch
-            {
-                // Best-effort; fall through to also clear any stale fallback file below.
-            }
-        }
+        if (IsAvailable) DeleteKeychainItem();
 
         _fallback.ClearPassword();
     }
