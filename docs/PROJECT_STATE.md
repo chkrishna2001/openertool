@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2027-01-01 by "TOTP seeds never displayed"
+Last updated 2027-01-01 by "winget privacy policy draft"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -31,13 +31,13 @@ Last updated 2027-01-01 by "TOTP seeds never displayed"
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
-- 1.10.0 (breaking: TOTP seeds, above) is committed locally, not pushed or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs. To push only the wording commit: `git push origin 129be0c:main`.
+- 1.10.0 (breaking: TOTP seeds, above) is on origin/main (`227caac`), not tagged or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs.
 - Open question for the user: should `add` / `update` / `import` over a `Totp` key change? Today `add` refuses an existing name, `update` replaces the seed (type stays), `import` replaces value and type; none shows the old seed.
-- Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; committed, not pushed: waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
+- Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; pushed, waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
-- Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, waiting on Microsoft validation and review; `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
+- Launch pack (from `opener-launch-pack.md`): done are README first screen, issue templates, repo description and topics, Discussions on, Homebrew (`Formula/`) and Scoop (`bucket/`) from this repo. winget PR https://github.com/microsoft/winget-pkgs/pull/518553 (opened 2026-12-27 for 1.8.2): CLA signed, validation passed, labelled Needs-Author-Feedback: moderator asked for `PrivacyUrl` (policy 1.5.1) on 2027-01-01. `PRIVACY.md` and the manifest line are committed locally, not pushed (the URL 404s until it is), the PR is unchanged, and the user reads the drafts first. After their OK: push main, add the line to the PR branch `chkrishna2001.Opener-1.8.2`, reply. `winget install --manifest` not run locally; add the winget command to the README once merged. Waiting on the user: pinned discussion, macOS test on the 2019 Mac, the posts (`docs/posts/launch-posts.md`, suggested 5-7 January 2027).
 ## Remaining
 - Sync conflict is a dead end: after both sides change, `o sync push` and `o sync pull` both fail, although `sync status` says either works. Workaround is in the site's sync page (export, delete `~/.opener/sync-repo`, pull, import, push).
 - `Rest` output is wrapped at 80 columns when piped, which breaks long JSON strings; `-r` prints no bare body.
@@ -51,12 +51,13 @@ Last updated 2027-01-01 by "TOTP seeds never displayed"
 
 ## Last session
 
-- Made `o` never display a TOTP seed, with tests and docs. 334 tests pass on net8.0 and net10.0, docs build with all internal links valid, and the refusals were run with the built CLI on a sandbox vault. Not pushed.
+- Drafted `PRIVACY.md` (checked against the code) and added `PrivacyUrl` to `packaging/winget/` for winget PR 518553. `winget validate` passes for the main manifests and for the 1.8.2 manifests with the line added. Committed, not pushed.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- `PRIVACY.md` is linked from the winget manifest (`PrivacyUrl`, on `main`): keep the path, and update it when what is stored or sent changes. No email address in it; contact is GitHub issues. `update-packages.sh` only rewrites version and hashes, so the manifest line survives releases.
 - Security wording (user decision): lead with the protection, then the limit once: "not a sandbox against code running as you; neither are `.env` files or shell history". Never say "masked list": only `Data`, `JsonData` and `Totp` are hidden. Linux/macOS local mode keeps the key in the home folder, so do not claim a home backup is protected. TOTP is a convenience; banking and primary accounts stay in an authenticator app.
 - TOTP wording: "`o` never displays a TOTP seed", never that the seed cannot be read (code running as the user can decrypt the vault). Enforce it for references in `LookupKeyReference`, the one place a reference becomes a value.
 - The terminal guard is for accidents, never a security boundary: say "won't print a secret to your terminal by accident" and that pipes, `tee`, redirects, `--force-print` and capturing agents still get the value. No environment override or short alias (user decision).
