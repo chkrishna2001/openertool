@@ -85,6 +85,8 @@ public class CalendarService : ICalendarService
     {
         var provider = eventData.Provider?.ToLowerInvariant() ?? "system";
 
+        DeleteOldIcsFiles(Path.GetTempPath(), DateTime.UtcNow - IcsLifetime);
+
         // Parse start and end times
         var start = ParseRelativeDateTime(eventData.StartTime, DateTime.Now);
         var end = start.AddMinutes(eventData.DurationMinutes > 0 ? eventData.DurationMinutes : 30);
@@ -104,6 +106,47 @@ public class CalendarService : ICalendarService
                 CliOutput.Warn(AnsiConsole.Console, $"[yellow]Unknown calendar provider '{Markup.Escape(provider)}'. Defaulting to 'system' ICS creation.[/]");
                 CreateSystemEvent(eventData, start, end);
                 break;
+        }
+    }
+
+    private const string IcsFolderPrefix = "opener-ics-";
+
+    // Long enough for a calendar app to import the file, which it does on its own time.
+    private static readonly TimeSpan IcsLifetime = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Writes into a new folder only this user can read: the temp folder is shared on Linux.
+    /// </summary>
+    internal static string WriteIcsFile(string content)
+    {
+        var folder = Directory.CreateTempSubdirectory(IcsFolderPrefix);
+        var path = Path.Combine(folder.FullName, $"{Guid.NewGuid():N}.ics");
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    /// <summary>Best effort: a folder that cannot be read or removed is left alone.</summary>
+    internal static void DeleteOldIcsFiles(string tempRoot, DateTime olderThanUtc)
+    {
+        string[] folders;
+        try { folders = Directory.GetDirectories(tempRoot, IcsFolderPrefix + "*"); }
+        catch { return; }
+
+        foreach (var folder in folders)
+        {
+            try
+            {
+                if (new DirectoryInfo(folder).LinkTarget != null) continue;
+                foreach (var file in Directory.GetFiles(folder, "*.ics"))
+                {
+                    if (File.GetLastWriteTimeUtc(file) < olderThanUtc) File.Delete(file);
+                }
+                if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+            }
+            catch
+            {
+                // Another user's folder, or a file still open: try again next time.
+            }
         }
     }
 
@@ -139,8 +182,7 @@ TRANSP:{(eventData.Availability?.Equals("free", StringComparison.OrdinalIgnoreCa
 END:VEVENT
 END:VCALENDAR";
 
-        var tempPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.ics");
-        File.WriteAllText(tempPath, icsContent);
+        var tempPath = WriteIcsFile(icsContent);
 
         AnsiConsole.MarkupLine($"[yellow]Opening generated ICS file: {tempPath}[/]");
 

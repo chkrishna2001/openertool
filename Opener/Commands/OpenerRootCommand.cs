@@ -86,6 +86,7 @@ public class OpenerRootCommand : RootCommand
         configCommand.AddCommand(new ClearDefaultParamCommand(configService, console));
         configCommand.AddCommand(new SetSyncRemoteCommand(configService, console));
         configCommand.AddCommand(new SetSyncTokenCommand(console));
+        configCommand.AddCommand(new ClearSyncTokenCommand(console));
         configCommand.AddCommand(new EnableAutoSyncCommand(configService, console));
         configCommand.AddCommand(new DisableAutoSyncCommand(configService, console));
 

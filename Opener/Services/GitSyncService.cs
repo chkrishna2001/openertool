@@ -90,6 +90,11 @@ public class GitSyncService : IGitSyncService
             return new SyncResult(false, "git is not installed or not on PATH.");
         }
 
+        if (PlainHttpTokenRefusal(conf.GitSyncRemote) is { } refusal)
+        {
+            return new SyncResult(false, refusal);
+        }
+
         return await Task.Run(() =>
         {
             try
@@ -139,6 +144,11 @@ public class GitSyncService : IGitSyncService
         if (!_runner.CommandExists(CommandName))
         {
             return new SyncResult(false, "git is not installed or not on PATH.");
+        }
+
+        if (PlainHttpTokenRefusal(conf.GitSyncRemote) is { } refusal)
+        {
+            return new SyncResult(false, refusal);
         }
 
         return await Task.Run(() =>
@@ -209,6 +219,10 @@ public class GitSyncService : IGitSyncService
         if (!_runner.CommandExists(CommandName))
         {
             return Make(SyncState.GitMissing, "git is not installed or not on PATH.");
+        }
+        if (PlainHttpTokenRefusal(conf.GitSyncRemote) is { } refusal)
+        {
+            return Make(SyncState.RemoteUnreachable, refusal);
         }
 
         return await Task.Run(() =>
@@ -415,32 +429,53 @@ public class GitSyncService : IGitSyncService
     private ProcessRunResult RunGitWithAuth(string[] args, string remote)
     {
         var full = new List<string> { "-C", _syncRepoDir };
-        full.AddRange(BuildAuthConfigArgs(remote));
         full.AddRange(args);
-        return _runner.Run(CommandName, full.ToArray());
+        return _runner.Run(CommandName, full.ToArray(), environment: BuildAuthEnvironment(remote));
+    }
+
+    /// <summary>
+    /// A token must never cross the network unencrypted. Returns why the remote is refused,
+    /// or null when it is fine: not plain http, on this machine, or no token stored.
+    /// </summary>
+    private string? PlainHttpTokenRefusal(string remote)
+    {
+        if (!remote.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return null;
+        if (Uri.TryCreate(remote, UriKind.Absolute, out var uri) && uri.IsLoopback) return null;
+        if (string.IsNullOrEmpty(_gitCredentialService.GetPassword())) return null;
+
+        return "The sync token is not sent over plain http. Use an https:// or SSH remote, " +
+               "or remove the token with 'o config clear-sync-token'.";
     }
 
     /// <summary>
     /// SSH remotes need no help here - they use the user's existing SSH agent/keys like
     /// any other git operation. HTTPS remotes get a token (if one is stored) injected as
     /// a one-off header for this single invocation only - never written to git config or
-    /// disk, and never appearing in the remote URL.
+    /// disk, and never appearing in the remote URL. It is handed over in GIT_CONFIG_*
+    /// environment variables (git 2.31+), because a command line is visible in process lists.
     /// </summary>
-    private string[] BuildAuthConfigArgs(string remote)
+    private Dictionary<string, string>? BuildAuthEnvironment(string remote)
     {
         if (!remote.StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
-            return Array.Empty<string>();
+            return null;
         }
 
         var token = _gitCredentialService.GetPassword();
         if (string.IsNullOrEmpty(token))
         {
-            return Array.Empty<string>();
+            return null;
         }
 
         var basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"x-access-token:{token}"));
-        return new[] { "-c", $"http.extraheader=AUTHORIZATION: basic {basicAuth}" };
+        // Add to any entries the user's environment already holds instead of replacing them.
+        int.TryParse(Environment.GetEnvironmentVariable("GIT_CONFIG_COUNT"), out var count);
+        return new Dictionary<string, string>
+        {
+            ["GIT_CONFIG_COUNT"] = (count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            [$"GIT_CONFIG_KEY_{count}"] = "http.extraheader",
+            [$"GIT_CONFIG_VALUE_{count}"] = $"AUTHORIZATION: basic {basicAuth}",
+        };
     }
 
     private static string FirstLine(string text)

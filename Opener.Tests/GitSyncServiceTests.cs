@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -28,7 +29,7 @@ public class GitSyncServiceTests : IDisposable
 
         _configMock.Setup(c => c.GetDataFilePath()).Returns(_dataFile);
         _runnerMock.Setup(r => r.CommandExists("git")).Returns(true);
-        _runnerMock.Setup(r => r.Run("git", It.IsAny<string[]>(), null, It.IsAny<TimeSpan?>())).Returns(new ProcessRunResult(0, "", ""));
+        _runnerMock.Setup(r => r.Run("git", It.IsAny<string[]>(), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>())).Returns(new ProcessRunResult(0, "", ""));
     }
 
     private GitSyncService CreateService() =>
@@ -44,7 +45,7 @@ public class GitSyncServiceTests : IDisposable
 
         Assert.False(result.Success);
         Assert.Contains("no sync remote", result.Message, StringComparison.OrdinalIgnoreCase);
-        _runnerMock.Verify(r => r.Run(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>()), Times.Never);
+        _runnerMock.Verify(r => r.Run(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]
@@ -82,9 +83,9 @@ public class GitSyncServiceTests : IDisposable
         var result = await service.PushAsync();
 
         Assert.True(result.Success);
-        _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a => a.Contains("init")), null, It.IsAny<TimeSpan?>()), Times.Once);
+        _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a => a.Contains("init")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
         _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a =>
-            a.Contains("push") && !a.Any(x => x.Contains("extraheader"))), null, It.IsAny<TimeSpan?>()), Times.Once);
+            a.Contains("push") && !a.Any(x => x.Contains("extraheader"))), null, It.IsAny<TimeSpan?>(), null), Times.Once);
         Assert.True(File.Exists(Path.Combine(_syncRepoDir, "opener.dat")));
     }
 
@@ -99,7 +100,8 @@ public class GitSyncServiceTests : IDisposable
 
         Assert.True(result.Success);
         _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a =>
-            a.Contains("push") && a.Any(x => x.StartsWith("http.extraheader="))), null, It.IsAny<TimeSpan?>()), Times.Once);
+            a.Contains("push") && !a.Any(x => x.Contains("extraheader"))), null, It.IsAny<TimeSpan?>(),
+            It.Is<IReadOnlyDictionary<string, string>>(e => e.Values.Contains("http.extraheader") && e.Values.Any(v => v.StartsWith("AUTHORIZATION: basic ")))), Times.Once);
 
         // The token must only ever appear in the in-memory process arguments for that one
         // call - never written into any file under the sync repo (e.g. via git config).
@@ -120,14 +122,14 @@ public class GitSyncServiceTests : IDisposable
 
         Assert.True(result.Success);
         _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a =>
-            a.Contains("push") && !a.Any(x => x.Contains("extraheader"))), null, It.IsAny<TimeSpan?>()), Times.Once);
+            a.Contains("push") && !a.Any(x => x.Contains("extraheader"))), null, It.IsAny<TimeSpan?>(), null), Times.Once);
     }
 
     [Fact]
     public async Task PullAsync_ConflictOrFailure_AbortsMergeAndDoesNotTouchLocalVault()
     {
         _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = "git@github.com:me/vault.git" });
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("pull")), null, It.IsAny<TimeSpan?>()))
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("pull")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .Returns(new ProcessRunResult(1, "", "CONFLICT (add/add): merge conflict in opener.dat"));
         var originalContent = File.ReadAllText(_dataFile);
         var service = CreateService();
@@ -135,7 +137,7 @@ public class GitSyncServiceTests : IDisposable
         var result = await service.PullAsync();
 
         Assert.False(result.Success);
-        _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a => a.Contains("merge") && a.Contains("--abort")), null, It.IsAny<TimeSpan?>()), Times.Once);
+        _runnerMock.Verify(r => r.Run("git", It.Is<string[]>(a => a.Contains("merge") && a.Contains("--abort")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Once);
         Assert.Equal(originalContent, File.ReadAllText(_dataFile));
     }
 
@@ -143,8 +145,8 @@ public class GitSyncServiceTests : IDisposable
     public async Task PullAsync_Success_BacksUpCurrentVaultBeforeOverwriting()
     {
         _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = "git@github.com:me/vault.git" });
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("pull")), null, It.IsAny<TimeSpan?>()))
-            .Returns<string, string[], string?, TimeSpan?>((_, _, _, _) =>
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("pull")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
+            .Returns<string, string[], string?, TimeSpan?, IReadOnlyDictionary<string, string>?>((_, _, _, _, _) =>
             {
                 Directory.CreateDirectory(_syncRepoDir);
                 File.WriteAllText(Path.Combine(_syncRepoDir, "opener.dat"), "pulled-content-from-remote");
@@ -173,7 +175,7 @@ public class GitSyncServiceTests : IDisposable
         var result = await service.PullAsync();
 
         Assert.False(result.Success);
-        _runnerMock.Verify(r => r.Run(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>()), Times.Never);
+        _runnerMock.Verify(r => r.Run(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
     }
 
     [Fact]
@@ -194,7 +196,7 @@ public class GitSyncServiceTests : IDisposable
 
     /// <summary>What `git rev-parse origin/main:opener.dat` returns; null = remote has no vault.</summary>
     private void SetRemoteVaultHash(string? hash) =>
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("rev-parse")), null, It.IsAny<TimeSpan?>()))
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("rev-parse")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .Returns(hash == null ? new ProcessRunResult(128, "", "unknown revision") : new ProcessRunResult(0, hash + "\n", ""));
 
     private static string BlobHash(string content)
@@ -311,7 +313,7 @@ public class GitSyncServiceTests : IDisposable
     public async Task GetStatusAsync_FetchFails_IsRemoteUnreachable()
     {
         _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("fetch")), null, It.IsAny<TimeSpan?>()))
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("fetch")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .Returns(new ProcessRunResult(128, "", "fatal: unable to access remote"));
 
         var status = await CreateService().GetStatusAsync();
@@ -325,7 +327,7 @@ public class GitSyncServiceTests : IDisposable
     {
         _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = Remote });
         var service = CreateService();
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>()))
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .Returns(new ProcessRunResult(1, "", "denied"));
         await service.PushAsync();
         SetRemoteVaultHash(null);
@@ -335,7 +337,7 @@ public class GitSyncServiceTests : IDisposable
         Assert.NotNull(failed.LastAttemptUtc);
         Assert.Null(failed.LastSuccessUtc);
 
-        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>()))
+        _runnerMock.Setup(r => r.Run("git", It.Is<string[]>(a => a.Contains("push")), null, It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()))
             .Returns(new ProcessRunResult(0, "", ""));
         await service.PushAsync();
         var ok = await service.GetStatusAsync();
@@ -349,5 +351,39 @@ public class GitSyncServiceTests : IDisposable
         {
             try { Directory.Delete(_tempRoot, recursive: true); } catch { /* best-effort cleanup */ }
         }
+    }
+
+    [Theory]
+    [InlineData("http://git.example.test/vault.git")]
+    [InlineData("HTTP://192.168.1.10:3000/me/vault.git")]
+    public async Task PlainHttpRemoteWithToken_IsRefusedAndNothingIsSent(string remote)
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = remote });
+        _gitCredMock.Setup(c => c.GetPassword()).Returns("token");
+        var service = CreateService();
+
+        var push = await service.PushAsync();
+        var pull = await service.PullAsync();
+        var status = await service.GetStatusAsync();
+
+        Assert.False(push.Success);
+        Assert.False(pull.Success);
+        Assert.Contains("clear-sync-token", push.Message);
+        Assert.Equal(SyncState.RemoteUnreachable, status.State);
+        _runnerMock.Verify(r => r.Run(It.IsAny<string>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<TimeSpan?>(), It.IsAny<IReadOnlyDictionary<string, string>?>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:3000/vault.git", "token")]
+    [InlineData("http://127.0.0.1:3000/vault.git", "token")]
+    [InlineData("http://git.example.test/vault.git", null)]
+    public async Task PlainHttpRemote_OnThisMachineOrWithoutToken_StillPushes(string remote, string? token)
+    {
+        _configMock.Setup(c => c.GetConfig()).Returns(new OpenerConfig { GitSyncRemote = remote });
+        _gitCredMock.Setup(c => c.GetPassword()).Returns(token);
+
+        var result = await CreateService().PushAsync();
+
+        Assert.True(result.Success, result.Message);
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -30,7 +31,8 @@ public interface IProcessRunner
     /// CLI (secret-tool, security) can block waiting for an interactive authorization
     /// prompt that will never come.
     /// </summary>
-    ProcessRunResult Run(string fileName, string[] arguments, string? standardInput = null, TimeSpan? timeout = null);
+    ProcessRunResult Run(string fileName, string[] arguments, string? standardInput = null, TimeSpan? timeout = null,
+        IReadOnlyDictionary<string, string>? environment = null);
 }
 
 /// <summary>
@@ -54,7 +56,8 @@ public class SystemProcessRunner : IProcessRunner
         }
     }
 
-    public ProcessRunResult Run(string fileName, string[] arguments, string? standardInput = null, TimeSpan? timeout = null)
+    public ProcessRunResult Run(string fileName, string[] arguments, string? standardInput = null, TimeSpan? timeout = null,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -69,6 +72,11 @@ public class SystemProcessRunner : IProcessRunner
         foreach (var arg in arguments)
         {
             psi.ArgumentList.Add(arg);
+        }
+
+        if (environment != null)
+        {
+            foreach (var pair in environment) psi.Environment[pair.Key] = pair.Value;
         }
 
         using var process = Process.Start(psi);

@@ -165,6 +165,21 @@ public class EmailService : IEmailService
         }
     }
 
+    /// <summary>
+    /// TLS unless the user opted out. A server on this machine needs it only when asked for:
+    /// nothing leaves the computer, and local relays often have no certificate.
+    /// </summary>
+    internal static bool UseTls(string server, bool sslRequested, bool noSsl)
+    {
+        if (noSsl) return false;
+        if (sslRequested) return true;
+        return !IsLoopbackHost(server);
+    }
+
+    private static bool IsLoopbackHost(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+        (IPAddress.TryParse(host.Trim('[', ']'), out var address) && IPAddress.IsLoopback(address));
+
     private async Task SendSmtpEmailAsync(EmailTemplateData emailTemplate)
     {
         AnsiConsole.MarkupLine("[yellow]Preparing email to send via SMTP...[/]");
@@ -186,7 +201,8 @@ public class EmailService : IEmailService
             throw new Exception($"Invalid SMTP port: {portStr}");
         }
 
-        bool ssl = bool.TryParse(sslStr, out bool s) && s;
+        var noSslStr = keys.Find(k => k.Key == "__provider_smtp_no_ssl")?.Value;
+        bool ssl = UseTls(server, bool.TryParse(sslStr, out bool s) && s, bool.TryParse(noSslStr, out bool n) && n);
 
         try
         {
@@ -232,7 +248,10 @@ public class EmailService : IEmailService
         }
         catch (Exception ex)
         {
-            throw new Exception($"SMTP Email Sending failed: {ex.Message}", ex);
+            var hint = ssl && ex is SmtpException && ex.Message.Contains("secure connection", StringComparison.OrdinalIgnoreCase)
+                ? " This server does not offer STARTTLS. To send without encryption, run 'o config set-provider smtp' again with --no-ssl."
+                : string.Empty;
+            throw new Exception($"SMTP Email Sending failed: {ex.Message}{hint}", ex);
         }
     }
 
