@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: chkrishna2001.Opener
-PackageVersion: 1.9.0
+PackageVersion: 1.10.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -8,10 +8,10 @@ NestedInstallerFiles:
   PortableCommandAlias: o
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-windows-x64.zip
-  InstallerSha256: 2B45B48D8B89F23A23F34BABAFA93C2D05A6299E0806A4916863847BF016F53A
+  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.10.0/opener-windows-x64.zip
+  InstallerSha256: 4B3DADA11A43C3D4A43579458ABE65F1905B0DBDBA3BC50B56145502AAF7851A
 - Architecture: arm64
-  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.9.0/opener-windows-arm64.zip
-  InstallerSha256: 62DBEE98AE04A60E7E6423EC0F9F19276D5DFB14D9E530AA07F2D012D9039E86
+  InstallerUrl: https://github.com/chkrishna2001/openertool/releases/download/v1.10.0/opener-windows-arm64.zip
+  InstallerSha256: 798B51421773075BC9CDC4E69C2EE15577677F4997A6096DE41CB945E536E73B
 ManifestType: installer
 ManifestVersion: 1.28.0
