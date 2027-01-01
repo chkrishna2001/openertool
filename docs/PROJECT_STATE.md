@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2027-01-01 by "macOS Keychain CI check"
+Last updated 2027-01-01 by "Release 1.10.0"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -14,27 +14,26 @@ Last updated 2027-01-01 by "macOS Keychain CI check"
 - `llms.txt` (repo root) is the agent reference: embedded in the binary (`o llms`, pointed to by `o -h`) and copied to the docs site by the `site/` build.
 - Encrypted vault: local mode (DPAPI / machine key) and portable mode (AES-256-GCM + password, OS keychain with encrypted-file fallback).
 - No command creates `opener.dat` or its folder until something is saved (from 1.8.6; earlier versions create both on every run).
-- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, Text (plain text, on main only), JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
+- Key types: WebPath, LocalPath (incl. elevated, `.ps1` via PowerShell, stored arguments, passed args appended), Data, Text (plain text, from 1.9.0), JsonData, Rest (headers, multi-step chains with `extract`), EmailTemplate, CalendarEvent, Totp, Template.
 - Placeholders (`UrlTemplateResolver`): `{0}` positional and `<name>` named with global/per-key URL aliases and default params; used by WebPath, LocalPath, Rest url, EmailTemplate, CalendarEvent, Template.
 - `{{key:name}}` references to another stored key in Rest (url/headers/body) and Template.
 - Rest url/headers/body resolve in one pass (`UrlTemplateResolver.ResolveSinglePass` via `ActionService.ResolveRestText`): args, `<name>` values, key references and extracted vars are inserted once and never rescanned.
 - A Rest run prints the URL template with only CLI args filled (`{{key:}}` / `{{var}}` as written); if the URL or Content-Type holds references, send errors are replaced by a safe description (from 1.8.7; issue #1).
 - A failed run prints `Keys used: <key> -> <referenced>` (names only) on stderr. Scripts that call `o` again are not traced, by choice until someone asks.
 - Terminal guard (from 1.9.0): when stdout is a terminal, secrets are not printed without `--force-print` (`Services/TerminalGuard.cs`; CHANGELOG 1.9.0 has the exact list).
-- `o change-type <key> <type>` (on main only) converts in place; validates Totp, JsonData and Rest.
+- `o change-type <key> <type>` converts in place; validates Totp, JsonData and Rest.
 - `add` / `update` take the value from `--from-file <path|->` or `--from-clipboard` (`Commands/ValueSource.cs`).
 - Interactive picker (`o` with no args), backups, `o docs` (opens the docs site).
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 - Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published. `docs/video/opener-short.mp4` is a local 30 s cut (open, copy, run, call, with crossfades), rendered from a scratch copy whose Jira scene shows `o jira PROJ-123` opening a browser instead of `-r`; that scene edit is not in the repo. The cut is committed as `assets/opener-30s.mp4` and `.gif` (the README top image; `assets/demo.gif` stays for the Terminal Trove link). The posted full video and its source are unchanged.
 - Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
-- TOTP seeds are never displayed (on main, unreleased, 1.10.0): `view` / `-v` refuse, no `change-type` away from `Totp`, no `{{key:}}` to a `Totp` key (`Template`, `Rest`).
+- TOTP seeds are never displayed (from 1.10.0): `view` / `-v` refuse, no `change-type` away from `Totp`, no `{{key:}}` to a `Totp` key (`Template`, `Rest`).
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
-- Secret-handling fixes (SMTP encrypted by default with `--no-ssl` opt-out, sync token never over non-local `http://` and passed to git in `GIT_CONFIG_*` env vars, `clear-sync-token`, `.ics` cleanup, no `User.Read`, macOS `security -i`): on origin/main as part of unreleased 1.10.0. macOS Keychain change verified by `tests/macos_keychain_check.sh` in CI on `f8f614f` (both Intel integration jobs and the macOS AOT build); locked keychains and GUI prompts are not covered.
-- 1.10.0 (breaking: TOTP seeds, above) is on origin/main (`227caac`), not tagged or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs.
+- 1.10.0 released 2027-01-01 (tag `v1.10.0` on `f2c7630`). The winget job submitted nothing (package not yet in winget-pkgs). macOS Keychain path is checked by `tests/macos_keychain_check.sh` in CI; locked keychains and GUI prompts are not covered.
 - Open question for the user: should `add` / `update` / `import` over a `Totp` key change? Today `add` refuses an existing name, `update` replaces the seed (type stays), `import` replaces value and type; none shows the old seed.
-- Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; pushed, waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
+- Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; released and on the docs site with 1.10.0, for the user to read before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
 
@@ -49,10 +48,11 @@ Last updated 2027-01-01 by "macOS Keychain CI check"
 - Template and WebPath still resolve in two passes (`{0}` then `<name>`), so a CLI arg containing `<x>` text gets rescanned; Template should move to `ResolveSinglePass`.
 - WebPath, Template, EmailTemplate and CalendarEvent still read any arg containing `=` as name=value (fixed for Rest only; per-field email resolution needs shared assignment first).
 - NuGet push warns "Readme missing": add `PackageReadmeFile` to `Opener.csproj`.
+- Flaky once on Windows CI (v1.10.0 run): `SystemProcessRunner.CommandExists("git")` hit its 20 s timeout, so `sync push` said "git is not installed" and the integration test failed; passed on rerun.
 
 ## Last session
 
-- Pushed the macOS Keychain CI check (`f8f614f`); both workflows passed and the Keychain step succeeded on every macOS job that runs it. No Mac testing is left for the user.
+- Released 1.10.0. Release run 53141966644 passed after reruns: GitHub release has 8 assets, Homebrew and Scoop updated (`50e7270`) and their install tests passed, docs site shows 1.10.0 with 1.9 saved, NuGet accepted the push. 351 tests pass on net8.0 and net10.0.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
