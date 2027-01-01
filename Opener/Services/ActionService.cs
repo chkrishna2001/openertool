@@ -194,7 +194,17 @@ public class ActionService : IActionService
 
     private void HandleTemplate(OKey key, string[] args, bool returnValue = false)
     {
-        var resolved = ResolveTemplate(key, args, _configService?.GetConfig(), _storageService?.GetKeys());
+        UrlTemplateResolutionResult resolved;
+        try
+        {
+            resolved = ResolveTemplate(key, args, _configService?.GetConfig(), _storageService?.GetKeys());
+        }
+        catch (TotpReferenceException ex)
+        {
+            CliOutput.Fail(AnsiConsole.Console, $"[red]Template Error:[/] {Markup.Escape(ex.Message)}");
+            return;
+        }
+
         WriteWarnings(resolved.Warnings);
 
         if (returnValue)
@@ -481,9 +491,10 @@ public class ActionService : IActionService
         {
             code = TotpService.GenerateCode(key.Value);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            CliOutput.Fail(AnsiConsole.Console, $"[red]TOTP Error:[/] {Markup.Escape(ex.Message)}");
+            // The exception text can quote a character of the seed, so it is not shown.
+            CliOutput.Fail(AnsiConsole.Console, $"[red]TOTP Error:[/] {Markup.Escape($"The stored seed of '{key.Key}' is not valid base32. Save it again with o update.")}");
             return;
         }
 
@@ -543,6 +554,9 @@ public class ActionService : IActionService
                 key.DefaultParams,
                 argWarnings);
             WriteWarnings(argWarnings);
+
+            // Checked before the first step, so a chain is never left half run.
+            RefuseTotpReferences(steps, vaultKeys);
 
             for (int i = 0; i < steps.Count; i++)
             {
@@ -792,13 +806,45 @@ public class ActionService : IActionService
             return null;
         }
 
-        if (KeysUsed.Value is { } used && !used.Contains(referenced.Key))
+        RecordKeyUse(referenced);
+
+        // The one place a reference turns into a stored value: a TOTP seed never does.
+        if (referenced.KeyType == OKeyType.Totp)
         {
-            used.Add(referenced.Key);
+            throw new TotpReferenceException(referenced.Key);
         }
 
         return referenced.Value;
     }
+
+    private static void RecordKeyUse(OKey referenced)
+    {
+        if (KeysUsed.Value is { } used && !used.Contains(referenced.Key))
+        {
+            used.Add(referenced.Key);
+        }
+    }
+
+    private static void RefuseTotpReferences(List<RestData> steps, List<OKey>? vaultKeys)
+    {
+        var texts = steps.SelectMany(s => new[] { s.Url, s.Body }.Concat(s.Headers?.Values ?? Enumerable.Empty<string>()));
+        foreach (var match in texts.SelectMany(t => RestKeyReferencePattern.Matches(t ?? string.Empty)))
+        {
+            var name = match.Groups[1].Value;
+            var referenced = vaultKeys?.FirstOrDefault(k => k?.Key != null && k.Key.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (referenced?.KeyType == OKeyType.Totp)
+            {
+                RecordKeyUse(referenced);
+                throw new TotpReferenceException(referenced.Key);
+            }
+        }
+    }
+
+    // Matches what ResolveSinglePass treats as a reference: no braces inside.
+    private static readonly Regex RestKeyReferencePattern = new(@"\{\{key:([^{}]+)\}\}", RegexOptions.Compiled);
+
+    private sealed class TotpReferenceException(string name) : Exception(
+        $"{{{{key:{name}}}}} points at a Totp key. o never displays a TOTP seed or puts it into a template or request.");
 
     private static readonly Regex KeyReferencePattern = new(@"\{\{key:([^}]+)\}\}", RegexOptions.Compiled);
 

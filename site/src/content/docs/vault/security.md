@@ -13,6 +13,7 @@ description: What Opener protects, and what it does not.
 - **Use by name.** `$(o gh-token -r)` passes a secret to the command that needs it without showing it on
   screen, and you do not have to keep it in a note or a script.
 - **The key list.** `o list` does not show `Data`, `JsonData` or `Totp` values. Other types show a preview.
+- **TOTP seeds.** From 1.10.0, `o` [never displays a TOTP seed](/openertool/key-types/totp/#the-seed-is-never-displayed).
 
 ## Encryption
 
@@ -58,10 +59,11 @@ From 1.9.0, `o` won't print a secret to your terminal by accident. When its outp
 refuses with a message and a non-zero exit code:
 
 - `-r` on `Data` and `JsonData` keys, and on `Template` keys that pull in a secret with `{{key:name}}`
-- `view` and `-v` on `Data`, `JsonData` and `Totp` keys
+- `view` and `-v` on `Data` and `JsonData` keys
 
 Running a `JsonData` key copies it without showing it. TOTP codes print as usual. `--force-print`
-overrides.
+overrides. It does not apply to [TOTP seeds](/openertool/key-types/totp/#the-seed-is-never-displayed), which `o`
+never displays.
 
 Keep secrets in `Data` and things you want to read in [`Text`](/openertool/key-types/text/), which is
 never withheld. [`Rest` keys](/openertool/key-types/rest/#what-shows-on-screen) are not guarded: a token

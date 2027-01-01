@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2027-01-01 by "security framing reorder"
+Last updated 2027-01-01 by "TOTP seeds never displayed"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -27,9 +27,12 @@ Last updated 2027-01-01 by "security framing reorder"
 - Git-based encrypted vault sync (`o sync push|pull|status`) with opt-in auto-sync (push only). `o sync status` fetches the remote and reports in sync / push needed / pull needed / conflict / unreachable, last synced time and last error.
 - Product video source in `docs/video/` (scene, capture and render scripts, recorded runs); `opener.mp4` is rendered locally, not committed or published. `docs/video/opener-short.mp4` is a local 30 s cut (open, copy, run, call, with crossfades), rendered from a scratch copy whose Jira scene shows `o jira PROJ-123` opening a browser instead of `-r`; that scene edit is not in the repo. The cut is committed as `assets/opener-30s.mp4` and `.gif` (the README top image; `assets/demo.gif` stays for the Terminal Trove link). The posted full video and its source are unchanged.
 - Demo GIFs rendered from real `o` output by `assets/demo/render.mjs` (headline `assets/demo.gif` + one clip per feature; how to re-render in `assets/demo/README.md`).
+- TOTP seeds are never displayed (on main, unreleased, 1.10.0): `view` / `-v` refuse, no `change-type` away from `Totp`, no `{{key:}}` to a `Totp` key (`Template`, `Rest`).
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
+- 1.10.0 (breaking: TOTP seeds, above) is committed locally, not pushed or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs. To push only the wording commit: `git push origin 129be0c:main`.
+- Open question for the user: should `add` / `update` / `import` over a `Totp` key change? Today `add` refuses an existing name, `update` replaces the seed (type stays), `import` replaces value and type; none shows the old seed.
 - Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; committed, not pushed: waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
 - Terminal Trove listing (https://terminaltrove.com/submit/): form filled in the user's Firefox (saved in that browser), not submitted; preview images are `assets/demo.png` and `assets/demo.gif` (raw.githubusercontent links, rendered from real `o` output on a sandbox vault). Left: the user ticks the criteria checkbox and submits.
 - Launch posts: dev.to published 2026-12-25 (https://dev.to/chkrishna2001/o-jira-proj-123-one-command-for-every-link-script-snippet-and-api-you-use-daily-4jpa, article id 5364908; `docs/posts/devto.md` is its source). Medium published 2026-12-25 (https://medium.com/@chkrishna2001/the-small-search-you-do-all-day-68efe4f98e73; source `docs/posts/medium.md`, header image `assets/hero.png`). FoxKit synthetic typing cannot drive Medium's editor or topic box, so later edits there are by hand.
@@ -48,13 +51,14 @@ Last updated 2027-01-01 by "security framing reorder"
 
 ## Last session
 
-- Reordered the security framing (wording only, no code). Docs build passed with all internal links valid; the `llms` test passed on net8.0 and net10.0.
+- Made `o` never display a TOTP seed, with tests and docs. 334 tests pass on net8.0 and net10.0, docs build with all internal links valid, and the refusals were run with the built CLI on a sandbox vault. Not pushed.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
 - Security wording (user decision): lead with the protection, then the limit once: "not a sandbox against code running as you; neither are `.env` files or shell history". Never say "masked list": only `Data`, `JsonData` and `Totp` are hidden. Linux/macOS local mode keeps the key in the home folder, so do not claim a home backup is protected. TOTP is a convenience; banking and primary accounts stay in an authenticator app.
+- TOTP wording: "`o` never displays a TOTP seed", never that the seed cannot be read (code running as the user can decrypt the vault). Enforce it for references in `LookupKeyReference`, the one place a reference becomes a value.
 - The terminal guard is for accidents, never a security boundary: say "won't print a secret to your terminal by accident" and that pipes, `tee`, redirects, `--force-print` and capturing agents still get the value. No environment override or short alias (user decision).
 - Guarded as secret: `Data`, `JsonData`, `Totp` seed. `Text` is the unguarded twin of `Data`. `Rest` is not guarded at all (user decision: a literal token in it is the user's mistake). Still printed in a terminal: inline secrets in other types, `o list` previews, resolved values in email/calendar run messages and launch errors.
 - Never print a resolved Rest URL or, for a request holding stored values, an exception's text: build display text from the template, not by searching the result for secrets. Response bodies and stored URL aliases/defaults are printed as they are.

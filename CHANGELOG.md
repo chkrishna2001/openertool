@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `o` never displays a TOTP seed.
+  - `o view` and `o <key> -v` refuse for `Totp` keys, in a terminal or not. `--force-print` no longer applies to them.
+  - `o change-type` refuses to change a `Totp` key to another type, so a change to `Totp` cannot be undone.
+  - A `Template` or `Rest` key that points at a `Totp` key with `{{key:name}}` now fails, and nothing is sent or copied. Before, it inserted the seed.
+
+  `o <key>` and `-r` still give the 6-digit code, and `export`, `import`, `backup` and sync still carry the seed. **If you read seeds back with `o`** (to set up another device, or in a script), that no longer works: get the seed from the site that issued it. This covers `o`'s own commands only: code running as you can still decrypt the vault, and an older `o` sharing the vault still shows seeds.
+
+### Fixed
+- The `TOTP Error:` message for an unreadable stored seed no longer quotes a character of it.
+
 ## [1.9.0] - 2026-12-31
 
 ### Added

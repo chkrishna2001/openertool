@@ -22,8 +22,10 @@ o add greet-gh "token is {{key:gh-token}}" -t Template
 
 - It does not work in `WebPath`, `LocalPath`, `EmailTemplate`, `CalendarEvent`, `Data`, `Text`, `JsonData` or `Totp`.
 - It is not recursive: a `{{key:...}}` inside the referenced value stays as text. So do `{0}` and `<x>`.
-- It inserts the stored value, not the key's result: referring to a `Totp` key gives the **seed**, not a
-  code, and referring to a `Rest` key gives its request JSON, not the response. Nothing is sent.
+- It inserts the stored value, not the key's result: referring to a `Rest` key gives its request JSON, not
+  the response. Nothing is sent.
+- It does not insert a [`Totp`](/openertool/key-types/totp/) key: from 1.10.0 the run fails, with nothing sent
+  or copied.
 - It does not escape anything. See [passwords in JSON bodies](/openertool/key-types/rest/#passwords-with-quotes-or-backslashes).
 
 ## A missing key

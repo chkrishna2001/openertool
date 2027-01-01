@@ -1,6 +1,6 @@
 ---
 title: Commands and flags
-description: Every command and option in Opener 1.9.0.
+description: Every command and option in Opener 1.10.0.
 ---
 
 `o --help` and `o <command> --help` show the options of your installed version.
@@ -17,7 +17,7 @@ o [<key> [args...]] [options]
 | `-c`, `--copy` | copy instead of opening or sending (no effect on `Rest`) |
 | `-s`, `--search` | treat `<key>` as part of a name or description |
 | `-e`, `--elevated` | run a `LocalPath` as administrator or with `sudo` |
-| `-v`, `--view` | show the stored details, including the value |
+| `-v`, `--view` | show the stored details, including the value (refused for `Totp`) |
 | `--force-print` | [print a secret into a terminal](/openertool/vault/security/#printing-in-a-terminal) (from 1.9.0) |
 | `--` | pass what follows to the key |
 | `--version`, `-h` | version, help |
@@ -45,9 +45,10 @@ elevated setting.
 
 - To `Totp`, `JsonData` or `Rest`, a value that does not fit is refused and nothing changes. As with
   `add`, `Totp` stores only the secret from an `otpauth://` URI.
-- From `Data`, `JsonData` or `Totp` to any other type, the value is no longer guarded. `o` says so: it can
-  show in a terminal and in `o list`.
-- From `Totp` to `Data`, `-r` gives the seed where it used to give a code.
+- From `Data` or `JsonData` to a type that is not guarded, `o` says so: the value can show in a terminal and
+  in `o list`.
+- A `Totp` key cannot change to another type (from 1.10.0), because `o` never displays a TOTP seed. So a
+  change **to** `Totp` cannot be undone.
 
 ## Backup and sync
 

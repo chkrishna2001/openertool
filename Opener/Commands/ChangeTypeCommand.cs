@@ -15,7 +15,7 @@ public class ChangeTypeCommand : Command
         : base("change-type", "Change a key's type, keeping its value, description, aliases, default params and elevated setting.\n\n" +
                               "Examples:\n" +
                               "  o change-type standup Text    # a note stored as a secret\n" +
-                              "  o change-type github Totp     # the value must be a base32 secret or an otpauth:// URI")
+                              "  o change-type github Totp     # the value must be a base32 secret or an otpauth:// URI; cannot be undone")
     {
         var _console = console ?? AnsiConsole.Console;
 
@@ -50,6 +50,12 @@ public class ChangeTypeCommand : Command
                 return;
             }
 
+            if (oldType == OKeyType.Totp)
+            {
+                CliOutput.Fail(_console, $"[red]Cannot change '{Markup.Escape(key.Key)}' to {name}: o never displays a TOTP seed, so a Totp key keeps its type. Nothing was changed.[/]");
+                return;
+            }
+
             if (!TryFit(key.Value, newType, out var value, out var problem))
             {
                 CliOutput.Fail(_console, $"[red]Cannot change '{Markup.Escape(key.Key)}' to {name}: {Markup.Escape(problem)} Nothing was changed.[/]");
@@ -63,6 +69,10 @@ public class ChangeTypeCommand : Command
             if (TerminalGuard.IsSecret(oldType) && !TerminalGuard.IsSecret(newType))
             {
                 _console.MarkupLine($"[yellow]Note:[/] '{Markup.Escape(key.Key)}' is no longer treated as a secret, so its value can show in a terminal and in o list.");
+            }
+            else if (newType == OKeyType.Totp)
+            {
+                _console.MarkupLine($"[yellow]Note:[/] o will not display this value again, and '{Markup.Escape(key.Key)}' cannot change type back.");
             }
 
             AutoSyncCoordinator.TriggerIfEnabled(configService, gitSyncService);

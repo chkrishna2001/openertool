@@ -57,6 +57,7 @@ I have been using this tool, in one form or another, for 14 years, and finally d
 - **Used by name.** `$(o openai-key -r)` passes a key straight into the command that needs it, without showing it on screen.
 - **No accidental printing.** Typed on its own in a terminal, `o openai-key -r` refuses: from 1.9.0, `o` won't print a secret to your terminal by accident (`--force-print` overrides).
 - **Hidden in the list.** `o list` does not show `Data`, `JsonData` or `Totp` values. Other types show a preview.
+- **TOTP seeds stay unseen.** From 1.10.0, `o` never displays a TOTP seed: you get the code, not the seed.
 
 The limit: `o` is not a sandbox against code running as you, and neither are `.env` files or shell history. Such code can run `o`, and an agent or script that captures output sees what `-r` and `view` print. What each encryption mode covers, and the other limits: [Security](https://chkrishna2001.github.io/openertool/vault/security/).
 
@@ -155,7 +156,7 @@ o
 # `-r/--return`: write the resolved value to stdout instead of performing the default action (copy/open)
 # `-c/--copy`: force copy the resolved value to clipboard instead of performing the default action
 # `-s/--search`: treat the key as a search term and look up by substring (case-insensitive)
-# `-v/--view`: view the raw details and stored value of the key instead of executing it
+# `-v/--view`: view the raw details and stored value of the key instead of executing it (refused for Totp)
 # `-e/--elevated`: run a LocalPath key elevated (admin/sudo) even if it wasn't stored that way
 # `--force-print`: print a secret even though the output is a terminal
 
@@ -279,7 +280,8 @@ o get-user chkri
 **Referencing another stored key:** `{{key:name}}` in a `Rest` key's `url`, `headers`, or
 `body` resolves to the raw stored value of another key in your vault — handy for keeping an
 API token in its own `Data` key (so it's listed, editable, and reusable on its own) instead of
-inlining it into every `Rest` key that needs it. Lookup is by key name, case-insensitive.
+inlining it into every `Rest` key that needs it. Lookup is by key name, case-insensitive. A
+`Totp` key cannot be referenced.
 
 ```bash
 o add githubtoken "ghp_xxxxxxxxxxxx" -t Data
@@ -377,6 +379,11 @@ o github            # copies the current code to your clipboard
 o github -r         # prints the current code instead
 ```
 
+From 1.10.0, `o` never displays a TOTP seed: `view` and `-v` refuse (with or without
+`--force-print`), a `Totp` key cannot change type, and `{{key:name}}` cannot point at one.
+`export`, `backup` and sync still carry it. This holds within `o`'s own commands; code running
+as you can decrypt the vault.
+
 It is a convenience for codes you need at the terminal, such as internal tools and staging.
 Keep banking and primary accounts in an authenticator app, including the email or GitHub
 account that protects the vault: a vault holding a password *and* its 2FA seed holds both factors.
@@ -385,7 +392,7 @@ account that protects the vault: a vault holding a password *and* its 2FA seed h
 Text with placeholders: snippets, commit messages, canned replies, commands. Uses the same
 placeholders as `WebPath`: `{0}`, `{1}`… take positional arguments, and `<name>` takes a
 `name=value` argument, the next remaining positional argument, or a default param, with URL
-aliases applied. `{{key:name}}` inserts another stored key's value, as in `Rest` keys.
+aliases applied. `{{key:name}}` inserts another stored key's value, as in `Rest` keys (not a `Totp` key's).
 
 ```bash
 o add greet "Hi <name>, ticket {0} is ready" -t Template

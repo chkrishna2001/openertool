@@ -218,13 +218,11 @@ public class TerminalGuardTests
     [Theory]
     [MemberData(nameof(ViewForms), "token")]
     [MemberData(nameof(ViewForms), "settings")]
-    [MemberData(nameof(ViewForms), "otp")]
     public async Task View_OfASecret_IsRefusedInATerminal(string[] args)
     {
         var output = await Command(terminal: true, args);
 
         Assert.DoesNotContain(Secret, output);
-        Assert.DoesNotContain(Seed, output);
         Assert.Contains("Not printed:", output);
         Assert.Contains("--force-print", output);
     }
@@ -279,9 +277,80 @@ public class TerminalGuardTests
         Assert.Contains("Value", output);
     }
 
-    [Fact]
-    public async Task ViewOfTotp_SuggestsTheCode_NotTheSeed()
+    [Theory]
+    [InlineData(true, "view", "otp")]
+    [InlineData(false, "view", "otp")]
+    [InlineData(true, "view", "otp", "--force-print")]
+    [InlineData(false, "--force-print", "view", "otp")]
+    [InlineData(true, "otp", "-v")]
+    [InlineData(false, "otp", "--view")]
+    [InlineData(false, "otp", "-v", "--force-print")]
+    [InlineData(true, "-s", "otp", "-v", "--force-print")]
+    public async Task View_OfTotp_NeverShowsTheSeed(bool terminal, params string[] args)
     {
-        Assert.Contains("current code, run: o otp -r", await Command(terminal: true, "view", "otp"));
+        var output = await Command(terminal, args);
+
+        Assert.DoesNotContain(Seed, output);
+        Assert.Contains("never displays a TOTP seed", output);
+        Assert.Contains("current code, run: o otp -r", output);
+        Assert.DoesNotContain("add --force-print", output);
+        Assert.True(CliOutput.Failed);
+    }
+
+    [Theory]
+    [InlineData("otpText", true)]
+    [InlineData("otpText", false)]
+    [InlineData("otpRest", true)]
+    [InlineData("otpHeader", true)]
+    [InlineData("otpBody", true)]
+    [InlineData("otpChain", true)]
+    public async Task ReferenceToATotpKey_IsRefused_AndNothingIsSentOrCopied(string name, bool returnValue)
+    {
+        var key = name switch
+        {
+            "otpText" => new OKey { Key = name, KeyType = OKeyType.Template, Value = "seed={{key:OTP}}" },
+            "otpRest" => new OKey { Key = name, KeyType = OKeyType.Rest, Value = """{"url":"https://h/u?s={{key:otp}}"}""" },
+            "otpHeader" => new OKey { Key = name, KeyType = OKeyType.Rest, Value = """{"url":"https://h/u","headers":{"X":"{{key:otp}}"}}""" },
+            "otpBody" => new OKey { Key = name, KeyType = OKeyType.Rest, Value = """{"url":"https://h/u","method":"POST","body":"{{key:a{{key:otp}}"}""" },
+            _ => new OKey { Key = name, KeyType = OKeyType.Rest, Value = """{"steps":[{"url":"https://h/a"},{"url":"https://h/b","headers":{"X":"{{key:otp}}"}}]}""" },
+        };
+        await AssertTotpReferenceRefused(key, returnValue, Array.Empty<string>());
+    }
+
+    [Fact]
+    public async Task TotpReferenceTypedAsATemplateArgument_IsRefused()
+    {
+        var key = Vault.Single(k => k.Key == "greet");
+
+        await AssertTotpReferenceRefused(key, true, new[] { "{{key:otp}}" });
+    }
+
+    private static async Task AssertTotpReferenceRefused(OKey key, bool returnValue, string[] args)
+    {
+        var sender = new Mock<IHttpRequestSender>();
+        var copied = new List<string>();
+        var guard = new TerminalGuard(() => false) { ForcePrint = true };
+
+        var output = await Capture(_ => new ActionService(storageService: Storage().Object, httpRequestSender: sender.Object, guard: guard, setClipboard: copied.Add)
+            .ExecuteAsync(key, args, returnValue));
+
+        Assert.DoesNotContain(Seed, output);
+        Assert.Contains("never displays a TOTP seed", output);
+        Assert.Contains($"Keys used: {key.Key} -> otp", output);
+        Assert.Empty(copied);
+        Assert.Empty(sender.Invocations);
+        Assert.True(CliOutput.Failed);
+    }
+
+    [Fact]
+    public async Task CorruptTotpSeed_IsNotQuotedInTheError()
+    {
+        var key = new OKey { Key = "bad", KeyType = OKeyType.Totp, Value = "ABC!DEF" };
+
+        var output = await Capture(_ => new ActionService().ExecuteAsync(key, Array.Empty<string>(), true));
+
+        Assert.Contains("is not valid base32", output);
+        Assert.DoesNotContain("!", output);
+        Assert.True(CliOutput.Failed);
     }
 }

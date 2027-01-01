@@ -87,7 +87,25 @@ public class ChangeTypeCommandTests
 
         Assert.Equal(OKeyType.Totp, key.KeyType);
         Assert.Equal("JBSWY3DPEHPK3PXP", key.Value);
+        Assert.Contains("cannot change type back", _console.Output);
+        Assert.DoesNotContain("JBSWY3DPEHPK3PXP", _console.Output);
         AssertSaved();
+    }
+
+    [Theory]
+    [InlineData("Data")]
+    [InlineData("Text")]
+    [InlineData("Template")]
+    [InlineData("WebPath")]
+    public async Task FromTotp_IsRefused(string to)
+    {
+        var key = await Change(to, "JBSWY3DPEHPK3PXP", OKeyType.Totp);
+
+        Assert.Equal(OKeyType.Totp, key.KeyType);
+        Assert.Contains("never displays a TOTP seed", _console.Output);
+        Assert.DoesNotContain("JBSWY3DPEHPK3PXP", _console.Output);
+        Assert.True(CliOutput.Failed);
+        AssertNotSaved();
     }
 
     [Theory]

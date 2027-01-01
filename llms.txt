@@ -4,7 +4,7 @@
 > email and calendar templates, TOTP seeds and text templates, encrypted on this machine,
 > and acts on them by name. This file tells an AI agent how to use it safely.
 
-Written for Opener 1.9.0 (`o --version`). `o llms` prints this file for the installed version.
+Written for Opener 1.10.0 (`o --version`). `o llms` prints this file for the installed version.
 
 ## Use a secret by name
 
@@ -27,8 +27,8 @@ $env:GH_TOKEN = o githubtoken -r; gh repo list
   (possibly elevated), send an HTTP request or email, create a calendar event, or overwrite the
   user's clipboard. Know the key's type before running it.
 - **`-r` is not read-only for `Rest` keys.** It still sends the request.
-- **`o view <key>` and `o <key> -v` print the full stored value,** secrets included. Use
-  `o list` to find a key and see its type.
+- **`o view <key>` and `o <key> -v` print the full stored value,** secrets included (`Totp` keys
+  are refused). Use `o list` to find a key and see its type.
 - **Do not count on the terminal guard** (below). It does nothing when output is captured, which is how
   most agents run commands, and `o` is not a sandbox against code running as you. Do not add
   `--force-print` unless the user asked to see the value.
@@ -103,9 +103,8 @@ print the secret. The response body is printed as the server sends it.
 Versions from 1.9.0 won't print a secret to your terminal by accident. When stdout is a
 terminal, these are refused (message on stderr, non-zero exit) unless you add `--force-print`:
 
-- `-r` on `Data` and `JsonData`, and on a `Template` that pulls in one of those (or a `Totp` key)
-  with `{{key:name}}`
-- `view` and `-v` on `Data`, `JsonData` and `Totp`
+- `-r` on `Data` and `JsonData`, and on a `Template` that pulls in one of those with `{{key:name}}`
+- `view` and `-v` on `Data` and `JsonData`
 
 `o <key>` on `JsonData` still copies, without showing the JSON. TOTP codes and other types print as
 before, including any secret written inline in them.
@@ -118,6 +117,16 @@ guarded and is previewed by `o list`.
 
 This guards against accidents only: pipes, `tee`, redirects, `$(...)` and `--force-print` all give
 the value, so an agent or script that captures output sees what `-r` and `view` print.
+
+## TOTP seeds
+
+From 1.10.0, `o` never displays a TOTP seed, and `--force-print` does not change that:
+
+- `view` and `-v` on a `Totp` key are refused, also when output is captured.
+- `change-type` does not turn a `Totp` key into another type.
+- `{{key:name}}` pointing at a `Totp` key makes the `Template` or `Rest` run fail; nothing is sent.
+
+`o <key> -r` gives the 6-digit code. Do not try to read the seed by `export` or any other route.
 
 ## Arguments
 
@@ -143,8 +152,9 @@ From 1.9.0, `add` refuses a command name as a key name (`add`, `update`, `delete
 already has one, or arrives by `import`, runs with `o -- <name>`.
 
 `change-type` keeps the value and every setting. It fails, changing nothing, if the value does not
-fit `Totp`, `JsonData` or `Rest`. Moving a key from `Data`, `JsonData` or `Totp` to another type
-can put its value in `o list` and on screen: never do that to get at a value.
+fit `Totp`, `JsonData` or `Rest`. Moving a key from `Data` or `JsonData` to another type
+can put its value in `o list` and on screen: never do that to get at a value. A `Totp` key keeps
+its type, so changing a key to `Totp` cannot be undone.
 
 Keep secrets off the command line and out of shell history:
 
@@ -173,7 +183,7 @@ The value is JSON, either one request or a chain:
 }
 ```
 
-`{{key:name}}` inserts another key's stored value, so a token lives in one `Data` key. In a
+`{{key:name}}` inserts another key's stored value (never a `Totp` key's), so a token lives in one `Data` key. In a
 chain (`{ "steps": [ ... ] }`), a step can `extract` values from its JSON response and later
 steps use them as `{{varName}}`. `url` always takes `{0}` and `<name>` arguments; `headers` and
 `body` take them only with `"params": true`.

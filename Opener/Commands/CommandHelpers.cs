@@ -151,13 +151,17 @@ public static class CommandHelpers
 
     public static void DisplayKey(OKey key, IAnsiConsole console, TerminalGuard guard)
     {
+        // Whatever stdout is, and with --force-print too.
+        if (key.KeyType == OKeyType.Totp)
+        {
+            CliOutput.Refuse(console, $"[red]Not shown:[/] {Markup.Escape($"o never displays a TOTP seed, so '{key.Key}' cannot be viewed.")}");
+            CliOutput.Warn(console, Markup.Escape($"For the current code, run: {TerminalGuard.ReadCommand(key.Key)}"));
+            return;
+        }
+
         if (TerminalGuard.IsSecret(key.KeyType) && guard.Blocks)
         {
-            // -r gives a Totp key's code, not the stored seed.
-            var hints = key.KeyType == OKeyType.Totp
-                ? new[] { $"For the current code, run: {TerminalGuard.ReadCommand(key.Key)}" }
-                : TerminalGuard.ValueHints(key.Key);
-            TerminalGuard.Refuse(console, $"the stored {(key.KeyType == OKeyType.Totp ? "seed" : "value")} of '{key.Key}'", hints);
+            TerminalGuard.Refuse(console, $"the stored value of '{key.Key}'", TerminalGuard.ValueHints(key.Key));
             return;
         }
 

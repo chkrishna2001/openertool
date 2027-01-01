@@ -1,0 +1,16 @@
+---
+title: Key builder
+description: Fill in a form to get the JSON and command for Rest, EmailTemplate
+  and CalendarEvent keys.
+slug: 1.9/reference/key-builder
+---
+
+import KeyBuilder from '../../../../components/KeyBuilder.astro';
+
+Fill in the form, save the JSON to the file name shown, then run the command. Loading from a file avoids
+shell quoting problems. Everything happens in your browser; nothing is sent anywhere. Even so, do not type
+real secrets here: use [`{{key:name}}`](/openertool/1.9/guides/key-references/).
+
+For chains of requests, start from the [`steps` example](/openertool/1.9/key-types/rest/#chains-steps-and-extract).
+
+<KeyBuilder />
