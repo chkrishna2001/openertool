@@ -1,6 +1,6 @@
 # Project State
 
-Last updated 2027-01-01 by "winget privacy policy draft"
+Last updated 2027-01-01 by "macOS Keychain CI check"
 
 ## Purpose & shape
 - `o` (Opener): a cross-platform CLI key vault that also acts on what it stores (open URLs, run local paths, copy secrets, call REST APIs, send email, create calendar events, generate TOTP codes, fill text templates).
@@ -31,7 +31,7 @@ Last updated 2027-01-01 by "winget privacy policy draft"
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
-- Secret-handling fixes (SMTP encrypted by default with `--no-ssl` opt-out, sync token never over non-local `http://` and passed to git in `GIT_CONFIG_*` env vars, `clear-sync-token`, `.ics` cleanup, no `User.Read`, macOS `security -i`): committed locally as part of unreleased 1.10.0, not pushed. **The macOS Keychain change (`2755002`) has never run on macOS**: a green CI run does not prove it (a failed Keychain write falls back to the file store silently). On a Mac, in a sandbox, after `set-encryption portable` there must be no `$OPENER_HOME/.opener/.internal_pass`; else revert that commit alone.
+- Secret-handling fixes (SMTP encrypted by default with `--no-ssl` opt-out, sync token never over non-local `http://` and passed to git in `GIT_CONFIG_*` env vars, `clear-sync-token`, `.ics` cleanup, no `User.Read`, macOS `security -i`): on origin/main as part of unreleased 1.10.0. **The macOS Keychain change (`2755002`) has never run on macOS.** `tests/macos_keychain_check.sh` now proves it on the Intel macOS jobs, but that commit is local only and the script has never run anywhere (`bash -n` only). After the push, read the "Check the macOS Keychain" steps in both workflows; if the product is at fault, revert `2755002` alone.
 - 1.10.0 (breaking: TOTP seeds, above) is on origin/main (`227caac`), not tagged or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs.
 - Open question for the user: should `add` / `update` / `import` over a `Totp` key change? Today `add` refuses an existing name, `update` replaces the seed (type stays), `import` replaces value and type; none shows the old seed.
 - Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; pushed, waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
@@ -52,12 +52,13 @@ Last updated 2027-01-01 by "winget privacy policy draft"
 
 ## Last session
 
-- Fixed the five secret-handling gaps (`e0679b3`, `2755002`, docs commit). 351 tests pass on net8.0 and net10.0; SMTP, token and `clear-sync-token` behaviour checked against local fake servers with a sandboxed Windows build.
+- Added the macOS Keychain CI check (script plus a step in `publish.yml` integration tests and `aot-validation.yml`), committed locally, not pushed. Verified: `bash -n` only; no macOS run, and no dry run with stand-in tools (blocked by the permission check).
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.
 
 ## Decisions & gotchas
+- Tests passing on macOS say nothing about the Keychain (silent file fallback); only `tests/macos_keychain_check.sh` does. It first breaks `security` on purpose to show the fallback-file checks can fail, and uses a temporary unlocked keychain, so locked keychains and GUI prompts are not covered.
 - `PRIVACY.md` is linked from the winget manifest (`PrivacyUrl`, on `main`): keep the path, and update it when what is stored or sent changes. No email address in it; contact is GitHub issues. `update-packages.sh` only rewrites version and hashes, so the manifest line survives releases.
 - Security wording (user decision): lead with the protection, then the limit once: "not a sandbox against code running as you; neither are `.env` files or shell history". Never say "masked list": only `Data`, `JsonData` and `Totp` are hidden. Linux/macOS local mode keeps the key in the home folder, so do not claim a home backup is protected. TOTP is a convenience; banking and primary accounts stay in an authenticator app.
 - TOTP wording: "`o` never displays a TOTP seed", never that the seed cannot be read (code running as the user can decrypt the vault). Enforce it for references in `LookupKeyReference`, the one place a reference becomes a value.

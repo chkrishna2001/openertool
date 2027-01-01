@@ -72,6 +72,12 @@ jobs:
       shell: pwsh
       run: ./tests/integration_test.ps1 -OpenerCommand $env:OPENER_COMMAND
 
+    # The tests above also pass when the Keychain write fails and the file fallback takes over.
+    - name: Check the macOS Keychain
+      if: matrix.os == 'macos-26-intel'
+      timeout-minutes: 5
+      run: bash tests/macos_keychain_check.sh "$OPENER_COMMAND"
+
   build:
     needs: integration-tests
     runs-on: windows-latest
