@@ -43,8 +43,8 @@ Also outside what it covers:
 - **Previews**: `o list` shows the start of `WebPath`, `LocalPath`, `Text`, `Rest`, `Template`, email and
   calendar values, including any secret written inline.
 - **Shell history and process lists** for values typed on the command line: `add`, `update`, `--password`,
-  `set-sync-token`, `set-provider`. Opener also passes an HTTPS sync token to `git` as a command-line
-  option, and the macOS Keychain tool receives the password the same way.
+  `set-sync-token`, `set-provider`. Before 1.10.0, `o` also passed the sync token to `git`, and on macOS
+  saved secrets to the Keychain tool, on their command lines.
 - **A shared vault**: whoever can change it can change what a key runs or where a request goes. Running a key
   means trusting its contents.
 
@@ -75,7 +75,8 @@ still give the value, and a terminal that hands programs a pipe instead of a con
 ## Files that are not encrypted
 
 - `~/.opener/config.json`: storage location, mode, global aliases and defaults, sync remote URL.
-- `.ics` files made by [`CalendarEvent`](/openertool/key-types/calendar-event/) in your temp folder.
+- `.ics` files made by [`CalendarEvent`](/openertool/key-types/calendar-event/) in your temp folder, until a
+  calendar event is run more than a day later.
 - Any file you loaded with `--from-file`.
 
 ## Good practice

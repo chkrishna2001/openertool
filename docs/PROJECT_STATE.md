@@ -31,7 +31,7 @@ Last updated 2027-01-01 by "winget privacy policy draft"
 - Command names are reserved as key names (`CommandHelpers.IsReservedName`, read from the registered root commands): `add` refuses them, `import` warns; old ones run with `o -- <name>`. `sync pull` replaces the vault file and does not warn.
 
 ## In progress
-- Secret-handling fixes found while drafting `PRIVACY.md`, verified 2027-01-01, waiting for the user to choose (no code changed): SMTP without `--ssl` sends the password in clear to a server that offers AUTH without TLS; the sync token goes to `http://` remotes and onto the `git` / macOS `security` command lines; system-calendar `.ics` files stay in temp; Graph asks for unused `User.Read`; no command removes the sync token (`clear-password` does not).
+- Secret-handling fixes (SMTP encrypted by default with `--no-ssl` opt-out, sync token never over non-local `http://` and passed to git in `GIT_CONFIG_*` env vars, `clear-sync-token`, `.ics` cleanup, no `User.Read`, macOS `security -i`): committed locally as part of unreleased 1.10.0, not pushed. **The macOS Keychain change (`2755002`) has never run on macOS**: check CI's macOS job after pushing, or revert that commit alone.
 - 1.10.0 (breaking: TOTP seeds, above) is on origin/main (`227caac`), not tagged or released; whether it ships before the Show HN is the user's call. `<Version>` and `llms.txt` already say 1.10.0 and the 1.9 docs are saved. Do not run `deploy-docs.yml` from a main that holds it before the release: the site would show 1.10 docs.
 - Open question for the user: should `add` / `update` / `import` over a `Totp` key change? Today `add` refuses an existing name, `update` replaces the seed (type stays), `import` replaces value and type; none shows the old seed.
 - Security wording reordered (protection first, limit once) in README, site pages, `llms.txt` and the Show HN points; pushed, waiting on the user to read it before the Show HN on 2027-01-05. A push does not publish the docs site (run `gh workflow run deploy-docs.yml --ref main` after it). `docs/posts/devto.md` and `medium.md` still say "masked" (left as records of published posts).
@@ -52,7 +52,7 @@ Last updated 2027-01-01 by "winget privacy policy draft"
 
 ## Last session
 
-- Answered the winget privacy request: `PRIVACY.md` (checked against the code) is on `main` at the linked URL (HTTP 200), `PrivacyUrl` is in `packaging/winget/` and in PR 518553, and `winget validate` passed for both manifest sets.
+- Fixed the five secret-handling gaps (`e0679b3`, `2755002`, docs commit). 351 tests pass on net8.0 and net10.0; SMTP, token and `clear-sync-token` behaviour checked against local fake servers with a sandboxed Windows build.
 
 ## Next task
 - Switch `ActionService.ResolveTemplate` to `UrlTemplateResolver.ResolveSinglePass` (placeholders on, `{{key:}}` only); done when a test shows a Template CLI arg containing `<x>` / `{{key:x}}` stays literal and existing Template tests pass.

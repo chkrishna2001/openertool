@@ -73,8 +73,9 @@ elevated setting.
 | `o config clear-default-param <name>`, `clear-default-params` | |
 | `o config set-sync-remote <url>` | |
 | `o config set-sync-token <token>` | |
+| `o config clear-sync-token` | |
 | `o config enable-auto-sync`, `disable-auto-sync` | |
-| `o config set-provider smtp` | `--server`, `--port`, `--username`, `--password`, `--ssl` |
+| `o config set-provider smtp` | `--server`, `--port`, `--username`, `--password`, `--ssl`, `--no-ssl` |
 | `o config set-provider graph` | `--tenant-id`, `--client-id`, `--client-secret` |
 | `o config auth-graph` | `--client-id` |
 

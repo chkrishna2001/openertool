@@ -29,6 +29,10 @@ o sync push
 ```
 
 The token is kept in your OS credential store, separate from the vault password.
+`o config clear-sync-token` removes it.
+
+From 1.10.0 the token is not sent over plain `http://`, except to this computer, and passing it to `git`
+needs git 2.31 or later.
 
 ## Daily use
 

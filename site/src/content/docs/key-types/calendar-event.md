@@ -11,7 +11,7 @@ twice creates two events.
 
 ## What it does
 
-- `system` (default): writes an `.ics` file to your temp folder and opens it, so your calendar app can
+- `system` (default): writes an `.ics` file to a private folder in your temp folder and opens it, so your calendar app can
   import it. Whether it is saved and whether invitations go out is up to that app.
 - `graph`: creates the event directly in your Microsoft 365 calendar. Listed invitees are added as required
   attendees, so **expect them to be invited**.
@@ -90,4 +90,5 @@ Use `am`/`pm` or 24-hour times, and read the printed time after running.
 - Relative phrases like the three above.
 - Line breaks in `subject` or `body` with `system`: they are written into the `.ics` file unescaped and can
   break it. Keep them on one line.
-- The `.ics` files stay in your temp folder, including invitee addresses.
+- The `.ics` files, including invitee addresses, stay until a calendar event is run more than a day later.
+  Files written before 1.10.0 are not removed.

@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `o config clear-sync-token` removes the stored git sync token.
+
 ### Changed
+- **Breaking:** SMTP mail is encrypted (STARTTLS) unless the server is `localhost`, `127.0.0.1` or `::1`. A server without STARTTLS is now refused: run `o config set-provider smtp` again with `--no-ssl` to send in clear text. `--ssl` still works and also requires TLS for a local server.
+- **Breaking:** the git sync token is no longer sent to a plain `http://` remote on another machine. Use `https://` or SSH, or remove the token.
+- The sync token reaches `git` through environment variables, not its command line. This needs git 2.31 or later.
+- On macOS the portable-mode password and sync token are handed to `security` on stdin, not its command line.
+- Calendar `.ics` files are written to a folder only you can read, and deleted by a later calendar run once older than a day. Files from earlier versions are left where they are.
+- Microsoft Graph sign-in no longer asks for `User.Read`. Permission already granted stays until you revoke it at Microsoft.
 - **Breaking:** `o` never displays a TOTP seed.
   - `o view` and `o <key> -v` refuse for `Totp` keys, in a terminal or not. `--force-print` no longer applies to them.
   - `o change-type` refuses to change a `Totp` key to another type, so a change to `Totp` cannot be undone.
